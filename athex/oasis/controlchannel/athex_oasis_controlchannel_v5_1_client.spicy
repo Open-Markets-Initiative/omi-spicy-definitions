@@ -1,0 +1,83 @@
+# License: MIT No Attribution
+
+module AthexOasisControlchannelIocpV51Client;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type AthexOasisControlchannelV51 = unit {
+    client_message_header: ClientMessageHeader;
+    switch ( self.client_message_header.client_message_type ) {
+        b"CL" -> client_login_message: ClientLoginMessage;
+        b"CC" -> client_close_connection_message: ClientCloseConnectionMessage;
+        b"CS" -> client_channel_status_message: ClientChannelStatusMessage;
+        b"CT" -> client_transmission_message: ClientTransmissionMessage;
+        b"CR" -> client_retransmission_message: ClientRetransmissionMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type ClientMessageHeader = unit {
+    client_message_type: bytes &size=2;
+};
+
+type ClientLoginMessage = unit {
+    snum: int32;
+    usernamehash: bytes &size=21;
+    userpasswordhash: bytes &size=21;
+    randomnum: uint32;
+};
+
+type ClientCloseConnectionMessage = unit {
+    snum: int32;
+    channel: uint8 &convert=Channel($$);
+};
+
+type ClientChannelStatusMessage = unit {
+    snum: int32;
+    channel: uint8 &convert=Channel($$);
+};
+
+type ClientTransmissionMessage = unit {
+    snum: int32;
+    state: uint8 &convert=State($$);
+    dtype: uint8 &convert=Dtype($$);
+    lstpacksent: int32;
+};
+
+type ClientRetransmissionMessage = unit {
+    snum: int32;
+    state: uint8 &convert=State($$);
+    rid: int32;
+    itype: uint8 &convert=Itype($$);
+    rcateg: uint8 &convert=Rcateg($$);
+    rrangeb: int32;
+    rrangee: int32;
+};
+
+type Channel = enum {
+    Control = 0x43,
+    Data = 0x44,
+};
+
+type State = enum {
+    Begin = 0x42,
+    Stop = 0x53,
+};
+
+type Dtype = enum {
+    AllRealTimeDataFeed = 0x41,
+    OtherFeeds = 0x4f,
+};
+
+type Itype = enum {
+    AllRealTimeDataFeed = 0x41,
+    OtherFeeds = 0x4f,
+};
+
+type Rcateg = enum {
+    AllInstrumentSummaries = 0x47,
+    AllDataFeed = 0x41,
+};
+

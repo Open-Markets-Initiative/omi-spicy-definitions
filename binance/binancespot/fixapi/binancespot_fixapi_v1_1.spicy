@@ -1,0 +1,1130 @@
+# License: MIT No Attribution
+
+module BinanceBinancespotFixapiSbeV11;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type BinancespotFixapiV11 = unit {
+    message: Message[] &eod;
+};
+
+type Message = unit {
+    simple_open_framing_header: SimpleOpenFramingHeader;
+    message_header: MessageHeader;
+    switch ( self.message_header.template_id ) {
+        TemplateId::HeartbeatMessage -> heartbeat_message: HeartbeatMessage;
+        TemplateId::TestRequestMessage -> test_request_message: TestRequestMessage;
+        TemplateId::RejectMessage -> reject_message: RejectMessage;
+        TemplateId::LogoutMessage -> logout_message: LogoutMessage;
+        TemplateId::ExecutionReportAckMessage -> execution_report_ack_message: ExecutionReportAckMessage;
+        TemplateId::ExecutionReportMessage -> execution_report_message: ExecutionReportMessage;
+        TemplateId::OrderCancelRejectMessage -> order_cancel_reject_message: OrderCancelRejectMessage;
+        TemplateId::OrderCancelRequestAndNewOrderSingleMessage -> order_cancel_request_and_new_order_single_message: OrderCancelRequestAndNewOrderSingleMessage;
+        TemplateId::LogonMessage -> logon_message: LogonMessage;
+        TemplateId::LogonAckMessage -> logon_ack_message: LogonAckMessage;
+        TemplateId::NewOrderSingleMessage -> new_order_single_message: NewOrderSingleMessage;
+        TemplateId::NewOrderListMessage -> new_order_list_message: NewOrderListMessage;
+        TemplateId::OrderCancelRequestMessage -> order_cancel_request_message: OrderCancelRequestMessage;
+        TemplateId::ListStatusMessage -> list_status_message: ListStatusMessage;
+        TemplateId::OrderMassCancelRequestMessage -> order_mass_cancel_request_message: OrderMassCancelRequestMessage;
+        TemplateId::OrderMassCancelReportMessage -> order_mass_cancel_report_message: OrderMassCancelReportMessage;
+        TemplateId::OrderAmendKeepPriorityRequestMessage -> order_amend_keep_priority_request_message: OrderAmendKeepPriorityRequestMessage;
+        TemplateId::OrderAmendRejectMessage -> order_amend_reject_message: OrderAmendRejectMessage;
+        TemplateId::LimitQueryMessage -> limit_query_message: LimitQueryMessage;
+        TemplateId::LimitResponseMessage -> limit_response_message: LimitResponseMessage;
+        TemplateId::InstrumentListRequestMessage -> instrument_list_request_message: InstrumentListRequestMessage;
+        TemplateId::InstrumentListMessage -> instrument_list_message: InstrumentListMessage;
+        TemplateId::MarketDataRequestMessage -> market_data_request_message: MarketDataRequestMessage;
+        TemplateId::MarketDataRequestRejectMessage -> market_data_request_reject_message: MarketDataRequestRejectMessage;
+        TemplateId::MarketDataSnapshotMessage -> market_data_snapshot_message: MarketDataSnapshotMessage;
+        TemplateId::MarketDataIncrementalTradeMessage -> market_data_incremental_trade_message: MarketDataIncrementalTradeMessage;
+        TemplateId::MarketDataIncrementalBookTickerMessage -> market_data_incremental_book_ticker_message: MarketDataIncrementalBookTickerMessage;
+        TemplateId::MarketDataIncrementalDepthMessage -> market_data_incremental_depth_message: MarketDataIncrementalDepthMessage;
+        TemplateId::NewsMessage -> news_message: NewsMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type SimpleOpenFramingHeader = unit {
+    message_length: uint32;
+    encoding_type: uint16 &convert=EncodingType($$);
+};
+
+type MessageHeader = unit {
+    block_length: uint16;
+    template_id: uint16 &convert=TemplateId($$);
+    schema_id: uint16;
+    version: uint16;
+    seq_num: uint32;
+    sending_time: int64 &convert=time($$ / 1000000.0);
+};
+
+type HeartbeatMessage = unit {
+    test_req_id: TestReqId;
+};
+
+type TestReqId = unit {
+    test_req_id_length: uint8;
+    test_req_id_data: bytes &size=self.test_req_id_length;
+};
+
+type TestRequestMessage = unit {
+    test_req_id: TestReqId;
+};
+
+type RejectMessage = unit {
+    ref_seq_num: uint32;
+    ref_tag_id: uint32;
+    session_reject_reason: uint8 &convert=SessionRejectReason($$);
+    error_code_optional: int32;
+    ref_msg_type: RefMsgType;
+    text: Text;
+};
+
+type RefMsgType = unit {
+    ref_msg_type_length: uint8;
+    ref_msg_type_data: bytes &size=self.ref_msg_type_length;
+};
+
+type Text = unit {
+    text_length: uint16;
+    text_data: bytes &size=self.text_length;
+};
+
+type LogoutMessage = unit {
+    text: Text;
+};
+
+type ExecutionReportAckMessage = unit {
+    order_id: int64;
+    list_id: int64;
+    transact_time_optional: int64 &convert=time($$ / 1000000.0);
+    exec_type: uint8 &convert=ExecType($$);
+    ord_status: uint8 &convert=OrdStatus($$);
+    ord_rej_reason: uint8 &convert=OrdRejReason($$);
+    error_code_optional: int32;
+    cl_ord_id: ClOrdId;
+    symbol: Symbol;
+    error_text: ErrorText;
+};
+
+type ClOrdId = unit {
+    cl_ord_id_length: uint8;
+    cl_ord_id_data: bytes &size=self.cl_ord_id_length;
+};
+
+type Symbol = unit {
+    symbol_length: uint8;
+    symbol_data: bytes &size=self.symbol_length;
+};
+
+type ErrorText = unit {
+    error_text_length: uint16;
+    error_text_data: bytes &size=self.error_text_length;
+};
+
+type ExecutionReportMessage = unit {
+    price_exponent: int8;
+    qty_exponent: int8;
+    exec_id: int64;
+    order_id: int64;
+    order_qty_optional: int64;
+    ord_type: uint8 &convert=OrdType($$);
+    side: uint8 &convert=Side($$);
+    exec_inst: uint8 &convert=ExecInst($$);
+    price: int64;
+    trigger_type: uint8 &convert=TriggerType($$);
+    trigger_action: uint8 &convert=TriggerAction($$);
+    trigger_price: int64;
+    trigger_price_type: uint8 &convert=TriggerPriceType($$);
+    trigger_price_direction: uint8 &convert=TriggerPriceDirection($$);
+    trigger_trailing_delta_bips: uint64;
+    peg_offset_value: uint8;
+    peg_price_type: uint8 &convert=PegPriceType($$);
+    peg_move_type: uint8 &convert=PegMoveType($$);
+    peg_offset_type: uint8 &convert=PegOffsetType($$);
+    pegged_price: int64;
+    time_in_force: uint8 &convert=TimeInForce($$);
+    transact_time_optional: int64 &convert=time($$ / 1000000.0);
+    order_creation_time: int64 &convert=time($$ / 1000000.0);
+    max_floor: int64;
+    list_id: int64;
+    cash_order_qty: int64;
+    target_strategy: int32;
+    strategy_id: int64;
+    order_capacity: uint8 &convert=OrderCapacity($$);
+    self_trade_prevention_mode: uint8 &convert=SelfTradePreventionMode($$);
+    exec_type: uint8 &convert=ExecType($$);
+    cum_qty: int64;
+    leaves_qty: int64;
+    cum_quote_qty: int64;
+    aggressor_indicator: uint8 &convert=AggressorIndicator($$);
+    trade_id_optional: int64;
+    last_px: int64;
+    last_qty: int64;
+    ord_status: uint8 &convert=OrdStatus($$);
+    secondary_order_id: int64;
+    secondary_external_account_id: int64;
+    alloc_id: int64;
+    match_type: uint8 &convert=MatchType($$);
+    working_floor: uint8 &convert=WorkingFloor($$);
+    working_indicator: uint8 &convert=WorkingIndicator($$);
+    working_time: int64 &convert=time($$ / 1000000.0);
+    trailing_time: int64 &convert=time($$ / 1000000.0);
+    prevented_match_id: int64;
+    prevented_execution_price: int64;
+    prevented_execution_qty: int64;
+    trade_group_id: int64;
+    counter_order_id: int64;
+    prevented_qty: int64;
+    last_prevented_qty: int64;
+    sor: uint8 &convert=Sor($$);
+    ord_rej_reason: uint8 &convert=OrdRejReason($$);
+    error_code_optional: int32;
+    expiry_reason: uint8 &convert=ExpiryReason($$);
+    execution_report_message_misc_fees_groups: ExecutionReportMessageMiscFeesGroups;
+    cl_ord_id: ClOrdId;
+    orig_cl_ord_id: OrigClOrdId;
+    symbol: Symbol;
+    secondary_symbol: SecondarySymbol;
+    counter_symbol: CounterSymbol;
+    error_text: ErrorText;
+};
+
+type ExecutionReportMessageMiscFeesGroups = unit {
+    small_group_size_16_encoding: SmallGroupSize16Encoding;
+    execution_report_message_misc_fees_group: ExecutionReportMessageMiscFeesGroup[self.small_group_size_16_encoding.num_in_group_uint_16];
+};
+
+type SmallGroupSize16Encoding = unit {
+    block_length_uint_8: uint8;
+    num_in_group_uint_16: uint16;
+};
+
+type ExecutionReportMessageMiscFeesGroup = unit {
+    exponent: int8;
+    misc_fee_amt: int64;
+    misc_fee_type: uint8 &convert=MiscFeeType($$);
+    misc_fee_curr: MiscFeeCurr;
+};
+
+type MiscFeeCurr = unit {
+    misc_fee_curr_length: uint8;
+    misc_fee_curr_data: bytes &size=self.misc_fee_curr_length;
+};
+
+type OrigClOrdId = unit {
+    orig_cl_ord_id_length: uint8;
+    orig_cl_ord_id_data: bytes &size=self.orig_cl_ord_id_length;
+};
+
+type SecondarySymbol = unit {
+    secondary_symbol_length: uint8;
+    secondary_symbol_data: bytes &size=self.secondary_symbol_length;
+};
+
+type CounterSymbol = unit {
+    counter_symbol_length: uint8;
+    counter_symbol_data: bytes &size=self.counter_symbol_length;
+};
+
+type OrderCancelRejectMessage = unit {
+    order_id: int64;
+    list_id: int64;
+    cancel_restrictions: uint8 &convert=CancelRestrictions($$);
+    cxl_rej_response_to: uint8 &convert=CxlRejResponseTo($$);
+    error_code: int32;
+    cl_ord_id: ClOrdId;
+    orig_cl_ord_id: OrigClOrdId;
+    orig_cl_list_id: OrigClListId;
+    symbol: Symbol;
+    error_text: ErrorText;
+};
+
+type OrigClListId = unit {
+    orig_cl_list_id_length: uint8;
+    orig_cl_list_id_data: bytes &size=self.orig_cl_list_id_length;
+};
+
+type OrderCancelRequestAndNewOrderSingleMessage = unit {
+    order_cancel_request_and_new_order_single_mode: uint8 &convert=OrderCancelRequestAndNewOrderSingleMode($$);
+    order_rate_limit_exceeded_mode: uint8 &convert=OrderRateLimitExceededMode($$);
+    order_id: int64;
+    cancel_restrictions: uint8 &convert=CancelRestrictions($$);
+    price_exponent: int8;
+    qty_exponent: int8;
+    order_qty_optional: int64;
+    ord_type: uint8 &convert=OrdType($$);
+    exec_inst: uint8 &convert=ExecInst($$);
+    price: int64;
+    trigger_type: uint8 &convert=TriggerType($$);
+    trigger_action: uint8 &convert=TriggerAction($$);
+    trigger_price: int64;
+    trigger_price_type: uint8 &convert=TriggerPriceType($$);
+    trigger_price_direction: uint8 &convert=TriggerPriceDirection($$);
+    trigger_trailing_delta_bips: uint64;
+    peg_offset_value: uint8;
+    peg_price_type: uint8 &convert=PegPriceType($$);
+    peg_move_type: uint8 &convert=PegMoveType($$);
+    peg_offset_type: uint8 &convert=PegOffsetType($$);
+    side: uint8 &convert=Side($$);
+    time_in_force: uint8 &convert=TimeInForce($$);
+    max_floor: int64;
+    cash_order_qty: int64;
+    target_strategy: int32;
+    strategy_id: int64;
+    self_trade_prevention_mode: uint8 &convert=SelfTradePreventionMode($$);
+    cancel_cl_ord_id: CancelClOrdId;
+    orig_cl_ord_id: OrigClOrdId;
+    cl_ord_id: ClOrdId;
+    symbol: Symbol;
+};
+
+type CancelClOrdId = unit {
+    cancel_cl_ord_id_length: uint8;
+    cancel_cl_ord_id_data: bytes &size=self.cancel_cl_ord_id_length;
+};
+
+type LogonMessage = unit {
+    encrypt_method: uint8;
+    heart_bt_int: uint32;
+    reset_seq_num_flag: uint8 &convert=ResetSeqNumFlag($$);
+    message_handling: uint8 &convert=MessageHandling($$);
+    response_mode: uint8 &convert=ResponseMode($$);
+    execution_report_type: uint8 &convert=ExecutionReportType($$);
+    drop_copy_flag: uint8 &convert=DropCopyFlag($$);
+    recv_window: uint32;
+    sender_comp_id: SenderCompId;
+    target_comp_id: TargetCompId;
+    raw_data: RawData;
+    username: Username;
+};
+
+type SenderCompId = unit {
+    sender_comp_id_length: uint8;
+    sender_comp_id_data: bytes &size=self.sender_comp_id_length;
+};
+
+type TargetCompId = unit {
+    target_comp_id_length: uint8;
+    target_comp_id_data: bytes &size=self.target_comp_id_length;
+};
+
+type RawData = unit {
+    raw_data_length: uint16;
+    raw_data_data: bytes &size=self.raw_data_length;
+};
+
+type Username = unit {
+    username_length: uint16;
+    username_data: bytes &size=self.username_length;
+};
+
+type LogonAckMessage = unit {
+    encrypt_method: uint8;
+    heart_bt_int: uint32;
+    sbe_schema_id_version_deprecated: uint8 &convert=SbeSchemaIdVersionDeprecated($$);
+    uuid: Uuid;
+};
+
+type Uuid = unit {
+    uuid_length: uint8;
+    uuid_data: bytes &size=self.uuid_length;
+};
+
+type NewOrderSingleMessage = unit {
+    price_exponent: int8;
+    qty_exponent: int8;
+    order_qty_optional: int64;
+    ord_type: uint8 &convert=OrdType($$);
+    exec_inst: uint8 &convert=ExecInst($$);
+    price: int64;
+    trigger_type: uint8 &convert=TriggerType($$);
+    trigger_action: uint8 &convert=TriggerAction($$);
+    trigger_price: int64;
+    trigger_price_type: uint8 &convert=TriggerPriceType($$);
+    trigger_price_direction: uint8 &convert=TriggerPriceDirection($$);
+    trigger_trailing_delta_bips: uint64;
+    peg_offset_value: uint8;
+    peg_price_type: uint8 &convert=PegPriceType($$);
+    peg_move_type: uint8 &convert=PegMoveType($$);
+    peg_offset_type: uint8 &convert=PegOffsetType($$);
+    side: uint8 &convert=Side($$);
+    time_in_force: uint8 &convert=TimeInForce($$);
+    max_floor: int64;
+    cash_order_qty: int64;
+    target_strategy: int32;
+    strategy_id: int64;
+    self_trade_prevention_mode: uint8 &convert=SelfTradePreventionMode($$);
+    sor: uint8 &convert=Sor($$);
+    cl_ord_id: ClOrdId;
+    symbol: Symbol;
+};
+
+type NewOrderListMessage = unit {
+    contingency_type: uint8 &convert=ContingencyType($$);
+    opo: uint8 &convert=Opo($$);
+    new_order_list_message_orders_groups: NewOrderListMessageOrdersGroups;
+    cl_list_id: ClListId;
+};
+
+type NewOrderListMessageOrdersGroups = unit {
+    group_size_8_encoding: GroupSize8Encoding;
+    new_order_list_message_orders_group: NewOrderListMessageOrdersGroup[self.group_size_8_encoding.num_in_group_uint_8];
+};
+
+type GroupSize8Encoding = unit {
+    block_length_uint_16: uint16;
+    num_in_group_uint_8: uint8;
+};
+
+type NewOrderListMessageOrdersGroup = unit {
+    price_exponent: int8;
+    qty_exponent: int8;
+    order_qty_optional: int64;
+    ord_type: uint8 &convert=OrdType($$);
+    exec_inst: uint8 &convert=ExecInst($$);
+    price: int64;
+    trigger_type: uint8 &convert=TriggerType($$);
+    trigger_action: uint8 &convert=TriggerAction($$);
+    trigger_price: int64;
+    trigger_price_type: uint8 &convert=TriggerPriceType($$);
+    trigger_price_direction: uint8 &convert=TriggerPriceDirection($$);
+    trigger_trailing_delta_bips: uint64;
+    peg_offset_value: uint8;
+    peg_price_type: uint8 &convert=PegPriceType($$);
+    peg_move_type: uint8 &convert=PegMoveType($$);
+    peg_offset_type: uint8 &convert=PegOffsetType($$);
+    side: uint8 &convert=Side($$);
+    time_in_force: uint8 &convert=TimeInForce($$);
+    max_floor: int64;
+    cash_order_qty: int64;
+    target_strategy: int32;
+    strategy_id: int64;
+    self_trade_prevention_mode: uint8 &convert=SelfTradePreventionMode($$);
+    new_order_list_message_list_triggering_instructions_groups: NewOrderListMessageListTriggeringInstructionsGroups;
+    cl_ord_id: ClOrdId;
+    symbol: Symbol;
+};
+
+type NewOrderListMessageListTriggeringInstructionsGroups = unit {
+    small_group_size_8_encoding: SmallGroupSize8Encoding;
+    new_order_list_message_list_triggering_instructions_group: NewOrderListMessageListTriggeringInstructionsGroup[self.small_group_size_8_encoding.num_in_group_uint_8];
+};
+
+type SmallGroupSize8Encoding = unit {
+    block_length_uint_8: uint8;
+    num_in_group_uint_8: uint8;
+};
+
+type NewOrderListMessageListTriggeringInstructionsGroup = unit {
+    list_trigger_type: uint8 &convert=ListTriggerType($$);
+    list_trigger_trigger_index: uint8;
+    list_trigger_action: uint8 &convert=ListTriggerAction($$);
+};
+
+type ClListId = unit {
+    cl_list_id_length: uint8;
+    cl_list_id_data: bytes &size=self.cl_list_id_length;
+};
+
+type OrderCancelRequestMessage = unit {
+    order_id: int64;
+    list_id: int64;
+    cancel_restrictions: uint8 &convert=CancelRestrictions($$);
+    cl_ord_id: ClOrdId;
+    orig_cl_ord_id: OrigClOrdId;
+    orig_cl_list_id: OrigClListId;
+    symbol: Symbol;
+};
+
+type ListStatusMessage = unit {
+    list_id: int64;
+    contingency_type_optional: uint8 &convert=ContingencyTypeOptional($$);
+    list_status_type: uint8 &convert=ListStatusType($$);
+    list_order_status: uint8 &convert=ListOrderStatus($$);
+    list_reject_reason: uint8 &convert=ListRejectReason($$);
+    transact_time_optional: int64 &convert=time($$ / 1000000.0);
+    list_status_message_orders_groups: ListStatusMessageOrdersGroups;
+    cl_list_id: ClListId;
+    orig_cl_list_id: OrigClListId;
+};
+
+type ListStatusMessageOrdersGroups = unit {
+    small_group_size_8_encoding: SmallGroupSize8Encoding;
+    list_status_message_orders_group: ListStatusMessageOrdersGroup[self.small_group_size_8_encoding.num_in_group_uint_8];
+};
+
+type ListStatusMessageOrdersGroup = unit {
+    order_id: int64;
+    ord_rej_reason: uint8 &convert=OrdRejReason($$);
+    error_code_optional: int32;
+    list_status_message_list_triggering_instructions_groups: ListStatusMessageListTriggeringInstructionsGroups;
+    cl_ord_id: ClOrdId;
+    symbol: Symbol;
+    error_text: ErrorText;
+};
+
+type ListStatusMessageListTriggeringInstructionsGroups = unit {
+    small_group_size_8_encoding: SmallGroupSize8Encoding;
+    list_status_message_list_triggering_instructions_group: ListStatusMessageListTriggeringInstructionsGroup[self.small_group_size_8_encoding.num_in_group_uint_8];
+};
+
+type ListStatusMessageListTriggeringInstructionsGroup = unit {
+    list_trigger_type: uint8 &convert=ListTriggerType($$);
+    list_trigger_trigger_index: uint8;
+    list_trigger_action: uint8 &convert=ListTriggerAction($$);
+};
+
+type OrderMassCancelRequestMessage = unit {
+    mass_cancel_request_type: uint8 &convert=MassCancelRequestType($$);
+    symbol: Symbol;
+    cl_ord_id: ClOrdId;
+};
+
+type OrderMassCancelReportMessage = unit {
+    mass_cancel_request_type: uint8 &convert=MassCancelRequestType($$);
+    mass_cancel_response: uint8 &convert=MassCancelResponse($$);
+    mass_cancel_reject_reason: uint8 &convert=MassCancelRejectReason($$);
+    total_affected_orders: int64;
+    error_code_optional: int32;
+    symbol: Symbol;
+    cl_ord_id: ClOrdId;
+    error_text: ErrorText;
+};
+
+type OrderAmendKeepPriorityRequestMessage = unit {
+    order_id: int64;
+    qty_exponent: int8;
+    order_qty: int64;
+    cl_ord_id: ClOrdId;
+    orig_cl_ord_id: OrigClOrdId;
+    symbol: Symbol;
+};
+
+type OrderAmendRejectMessage = unit {
+    order_id: int64;
+    qty_exponent: int8;
+    order_qty: int64;
+    error_code: int32;
+    cl_ord_id: ClOrdId;
+    orig_cl_ord_id: OrigClOrdId;
+    symbol: Symbol;
+    error_text: ErrorText;
+};
+
+type LimitQueryMessage = unit {
+    req_id: ReqId;
+};
+
+type ReqId = unit {
+    req_id_length: uint8;
+    req_id_data: bytes &size=self.req_id_length;
+};
+
+type LimitResponseMessage = unit {
+    limit_response_message_limit_indicators_groups: LimitResponseMessageLimitIndicatorsGroups;
+    req_id: ReqId;
+};
+
+type LimitResponseMessageLimitIndicatorsGroups = unit {
+    small_group_size_8_encoding: SmallGroupSize8Encoding;
+    limit_response_message_limit_indicators_group: LimitResponseMessageLimitIndicatorsGroup[self.small_group_size_8_encoding.num_in_group_uint_8];
+};
+
+type LimitResponseMessageLimitIndicatorsGroup = unit {
+    limit_type: uint8 &convert=LimitType($$);
+    limit_count: uint64;
+    limit_max: uint64;
+    limit_reset_interval: uint32;
+    limit_reset_interval_resolution: uint8 &convert=LimitResetIntervalResolution($$);
+};
+
+type InstrumentListRequestMessage = unit {
+    instrument_list_request_type: uint8 &convert=InstrumentListRequestType($$);
+    instrument_req_id: InstrumentReqId;
+    symbol: Symbol;
+};
+
+type InstrumentReqId = unit {
+    instrument_req_id_length: uint8;
+    instrument_req_id_data: bytes &size=self.instrument_req_id_length;
+};
+
+type InstrumentListMessage = unit {
+    instrument_list_message_related_sym_groups: InstrumentListMessageRelatedSymGroups;
+    instrument_req_id: InstrumentReqId;
+};
+
+type InstrumentListMessageRelatedSymGroups = unit {
+    group_size_16_encoding: GroupSize16Encoding;
+    instrument_list_message_related_sym_group: InstrumentListMessageRelatedSymGroup[self.group_size_16_encoding.num_in_group_uint_16];
+};
+
+type GroupSize16Encoding = unit {
+    block_length_uint_16: uint16;
+    num_in_group_uint_16: uint16;
+};
+
+type InstrumentListMessageRelatedSymGroup = unit {
+    price_exponent: int8;
+    qty_exponent: int8;
+    min_trade_vol: int64;
+    max_trade_vol: int64;
+    min_qty_increment: int64;
+    market_min_trade_vol: int64;
+    market_max_trade_vol: int64;
+    market_min_qty_increment: int64;
+    start_price_range: int64;
+    end_price_range: int64;
+    min_price_increment: int64;
+    symbol: Symbol;
+    currency: Currency;
+};
+
+type Currency = unit {
+    currency_length: uint8;
+    currency_data: bytes &size=self.currency_length;
+};
+
+type MarketDataRequestMessage = unit {
+    subscription_request_type: uint8 &convert=SubscriptionRequestType($$);
+    market_depth: uint16;
+    aggregated_book: uint8 &convert=AggregatedBook($$);
+    market_data_request_message_related_sym_groups: MarketDataRequestMessageRelatedSymGroups;
+    market_data_request_message_m_d_entry_types_groups: MarketDataRequestMessageMDEntryTypesGroups;
+    md_req_id: MdReqId;
+};
+
+type MarketDataRequestMessageRelatedSymGroups = unit {
+    group_size_16_encoding: GroupSize16Encoding;
+    market_data_request_message_related_sym_group: MarketDataRequestMessageRelatedSymGroup[self.group_size_16_encoding.num_in_group_uint_16];
+};
+
+type MarketDataRequestMessageRelatedSymGroup = unit {
+    symbol: Symbol;
+};
+
+type MarketDataRequestMessageMDEntryTypesGroups = unit {
+    small_group_size_8_encoding: SmallGroupSize8Encoding;
+    market_data_request_message_m_d_entry_types_group: MarketDataRequestMessageMDEntryTypesGroup[self.small_group_size_8_encoding.num_in_group_uint_8];
+};
+
+type MarketDataRequestMessageMDEntryTypesGroup = unit {
+    md_entry_type: uint8 &convert=MdEntryType($$);
+};
+
+type MdReqId = unit {
+    md_req_id_length: uint8;
+    md_req_id_data: bytes &size=self.md_req_id_length;
+};
+
+type MarketDataRequestRejectMessage = unit {
+    md_req_rej_reason: uint8 &convert=MdReqRejReason($$);
+    error_code_optional: int32;
+    md_req_id: MdReqId;
+    text: Text;
+};
+
+type MarketDataSnapshotMessage = unit {
+    last_book_update_id_optional: int64;
+    price_exponent: int8;
+    qty_exponent: int8;
+    market_data_snapshot_message_m_d_entries_bids_groups: MarketDataSnapshotMessageMDEntriesBidsGroups;
+    market_data_snapshot_message_m_d_entries_asks_groups: MarketDataSnapshotMessageMDEntriesAsksGroups;
+    symbol: Symbol;
+};
+
+type MarketDataSnapshotMessageMDEntriesBidsGroups = unit {
+    small_group_size_16_encoding: SmallGroupSize16Encoding;
+    market_data_snapshot_message_m_d_entries_bids_group: MarketDataSnapshotMessageMDEntriesBidsGroup[self.small_group_size_16_encoding.num_in_group_uint_16];
+};
+
+type MarketDataSnapshotMessageMDEntriesBidsGroup = unit {
+    md_entry_px: int64;
+    md_entry_size: int64;
+};
+
+type MarketDataSnapshotMessageMDEntriesAsksGroups = unit {
+    small_group_size_16_encoding: SmallGroupSize16Encoding;
+    market_data_snapshot_message_m_d_entries_asks_group: MarketDataSnapshotMessageMDEntriesAsksGroup[self.small_group_size_16_encoding.num_in_group_uint_16];
+};
+
+type MarketDataSnapshotMessageMDEntriesAsksGroup = unit {
+    md_entry_px: int64;
+    md_entry_size: int64;
+};
+
+type MarketDataIncrementalTradeMessage = unit {
+    transact_time: int64 &convert=time($$ / 1000000.0);
+    price_exponent: int8;
+    qty_exponent: int8;
+    market_data_incremental_trade_message_m_d_entries_groups: MarketDataIncrementalTradeMessageMDEntriesGroups;
+    symbol: Symbol;
+};
+
+type MarketDataIncrementalTradeMessageMDEntriesGroups = unit {
+    group_size_32_encoding: GroupSize32Encoding;
+    market_data_incremental_trade_message_m_d_entries_group: MarketDataIncrementalTradeMessageMDEntriesGroup[self.group_size_32_encoding.num_in_group_uint_32];
+};
+
+type GroupSize32Encoding = unit {
+    block_length_uint_16: uint16;
+    num_in_group_uint_32: uint32;
+};
+
+type MarketDataIncrementalTradeMessageMDEntriesGroup = unit {
+    trade_id: int64;
+    md_entry_px: int64;
+    md_entry_size: int64;
+    aggressor_side: uint8 &convert=AggressorSide($$);
+};
+
+type MarketDataIncrementalBookTickerMessage = unit {
+    last_book_update_id: int64;
+    price_exponent: int8;
+    qty_exponent: int8;
+    market_data_incremental_book_ticker_message_m_d_entries_bids_groups: MarketDataIncrementalBookTickerMessageMDEntriesBidsGroups;
+    market_data_incremental_book_ticker_message_m_d_entries_asks_groups: MarketDataIncrementalBookTickerMessageMDEntriesAsksGroups;
+    symbol: Symbol;
+};
+
+type MarketDataIncrementalBookTickerMessageMDEntriesBidsGroups = unit {
+    small_group_size_8_encoding: SmallGroupSize8Encoding;
+    market_data_incremental_book_ticker_message_m_d_entries_bids_group: MarketDataIncrementalBookTickerMessageMDEntriesBidsGroup[self.small_group_size_8_encoding.num_in_group_uint_8];
+};
+
+type MarketDataIncrementalBookTickerMessageMDEntriesBidsGroup = unit {
+    md_entry_px: int64;
+    md_entry_size_optional: int64;
+};
+
+type MarketDataIncrementalBookTickerMessageMDEntriesAsksGroups = unit {
+    small_group_size_8_encoding: SmallGroupSize8Encoding;
+    market_data_incremental_book_ticker_message_m_d_entries_asks_group: MarketDataIncrementalBookTickerMessageMDEntriesAsksGroup[self.small_group_size_8_encoding.num_in_group_uint_8];
+};
+
+type MarketDataIncrementalBookTickerMessageMDEntriesAsksGroup = unit {
+    md_entry_px: int64;
+    md_entry_size_optional: int64;
+};
+
+type MarketDataIncrementalDepthMessage = unit {
+    first_book_update_id: int64;
+    last_book_update_id: int64;
+    price_exponent: int8;
+    qty_exponent: int8;
+    market_data_incremental_depth_message_m_d_entries_bids_groups: MarketDataIncrementalDepthMessageMDEntriesBidsGroups;
+    market_data_incremental_depth_message_m_d_entries_asks_groups: MarketDataIncrementalDepthMessageMDEntriesAsksGroups;
+    symbol: Symbol;
+};
+
+type MarketDataIncrementalDepthMessageMDEntriesBidsGroups = unit {
+    small_group_size_16_encoding: SmallGroupSize16Encoding;
+    market_data_incremental_depth_message_m_d_entries_bids_group: MarketDataIncrementalDepthMessageMDEntriesBidsGroup[self.small_group_size_16_encoding.num_in_group_uint_16];
+};
+
+type MarketDataIncrementalDepthMessageMDEntriesBidsGroup = unit {
+    md_entry_px: int64;
+    md_entry_size_optional: int64;
+};
+
+type MarketDataIncrementalDepthMessageMDEntriesAsksGroups = unit {
+    small_group_size_16_encoding: SmallGroupSize16Encoding;
+    market_data_incremental_depth_message_m_d_entries_asks_group: MarketDataIncrementalDepthMessageMDEntriesAsksGroup[self.small_group_size_16_encoding.num_in_group_uint_16];
+};
+
+type MarketDataIncrementalDepthMessageMDEntriesAsksGroup = unit {
+    md_entry_px: int64;
+    md_entry_size_optional: int64;
+};
+
+type NewsMessage = unit {
+    headline: Headline;
+};
+
+type Headline = unit {
+    headline_length: uint16;
+    headline_data: bytes &size=self.headline_length;
+};
+
+type EncodingType = enum {
+    SbeLittleEndian = 60240,
+};
+
+type TemplateId = enum {
+    HeartbeatMessage = 20001,
+    TestRequestMessage = 20002,
+    RejectMessage = 20003,
+    LogoutMessage = 20004,
+    ExecutionReportAckMessage = 198,
+    ExecutionReportMessage = 98,
+    OrderCancelRejectMessage = 96,
+    OrderCancelRequestAndNewOrderSingleMessage = 97,
+    LogonMessage = 20008,
+    LogonAckMessage = 20009,
+    NewOrderSingleMessage = 99,
+    NewOrderListMessage = 100,
+    OrderCancelRequestMessage = 101,
+    ListStatusMessage = 102,
+    OrderMassCancelRequestMessage = 103,
+    OrderMassCancelReportMessage = 104,
+    OrderAmendKeepPriorityRequestMessage = 105,
+    OrderAmendRejectMessage = 106,
+    LimitQueryMessage = 120,
+    LimitResponseMessage = 121,
+    InstrumentListRequestMessage = 200,
+    InstrumentListMessage = 201,
+    MarketDataRequestMessage = 202,
+    MarketDataRequestRejectMessage = 203,
+    MarketDataSnapshotMessage = 204,
+    MarketDataIncrementalTradeMessage = 205,
+    MarketDataIncrementalBookTickerMessage = 206,
+    MarketDataIncrementalDepthMessage = 207,
+    NewsMessage = 20100,
+};
+
+type SessionRejectReason = enum {
+    InvalidTagNumber = 0,
+    RequiredTagMissing = 1,
+    TagNotDefinedForThisMessageType = 2,
+    UndefinedTag = 3,
+    ValueIsIncorrect = 5,
+    IncorrectDataFormatForValue = 6,
+    SignatureProblem = 8,
+    SendingTimeAccuracyProblem = 10,
+    TagAppearsMoreThanOnce = 13,
+    TagSpecifiedOutOfRequiredOrder = 14,
+    RepeatingGroupFieldsOutOfOrder = 15,
+    IncorrectNumInGroupCountForRepeatingGroup = 16,
+    Other = 99,
+    NonRepresentable = 254,
+};
+
+type ExecType = enum {
+    New = 0x30,
+    Canceled = 0x34,
+    Replaced = 0x35,
+    Rejected = 0x38,
+    Trade = 0x46,
+    Expired = 0x43,
+    NonRepresentable = 0x7e,
+};
+
+type OrdStatus = enum {
+    New = 0x30,
+    PartiallyFilled = 0x31,
+    Filled = 0x32,
+    Canceled = 0x34,
+    PendingCancel = 0x36,
+    Rejected = 0x38,
+    PendingNew = 0x41,
+    Expired = 0x43,
+    NonRepresentable = 0x7e,
+};
+
+type OrdRejReason = enum {
+    Other = 99,
+    NonRepresentable = 254,
+};
+
+type OrdType = enum {
+    Market = 0x31,
+    Limit = 0x32,
+    Stop = 0x33,
+    StopLimit = 0x34,
+    Pegged = 0x50,
+    NonRepresentable = 0x7e,
+};
+
+type Side = enum {
+    Buy = 0x31,
+    Sell = 0x32,
+    NonRepresentable = 0x7e,
+};
+
+type ExecInst = enum {
+    ParticipateDontInitiate = 0x36,
+    NonRepresentable = 0x7e,
+};
+
+type TriggerType = enum {
+    PriceMovement = 0x34,
+    NonRepresentable = 0x7e,
+};
+
+type TriggerAction = enum {
+    Activate = 0x31,
+    NonRepresentable = 0x7e,
+};
+
+type TriggerPriceType = enum {
+    LastTrade = 0x32,
+    NonRepresentable = 0x7e,
+};
+
+type TriggerPriceDirection = enum {
+    Up = 0x55,
+    Down = 0x44,
+    NonRepresentable = 0x7e,
+};
+
+type PegPriceType = enum {
+    MarketPeg = 0x34,
+    PrimaryPeg = 0x35,
+    NonRepresentable = 0x7e,
+};
+
+type PegMoveType = enum {
+    Fixed = 1,
+    NonRepresentable = 254,
+};
+
+type PegOffsetType = enum {
+    PriceTier = 0x33,
+    NonRepresentable = 0x7e,
+};
+
+type TimeInForce = enum {
+    GoodTillCancel = 0x31,
+    ImmediateOrCancel = 0x33,
+    FillOrKill = 0x34,
+    NonRepresentable = 0x7e,
+};
+
+type OrderCapacity = enum {
+    Agency = 0x41,
+    Principal = 0x50,
+    NonRepresentable = 0x7e,
+};
+
+type SelfTradePreventionMode = enum {
+    None_x31 = 0x31,
+    ExpireTaker = 0x32,
+    ExpireMaker = 0x33,
+    ExpireBoth = 0x34,
+    Decrement = 0x35,
+    Transfer = 0x36,
+    NonRepresentable = 0x7e,
+};
+
+type AggressorIndicator = enum {
+    False_0 = 0,
+    True_1 = 1,
+};
+
+type MatchType = enum {
+    OnePartyTradeReport = 0x31,
+    AutoMatch = 0x34,
+    NonRepresentable = 0x7e,
+};
+
+type WorkingFloor = enum {
+    Exchange = 1,
+    Broker = 2,
+    Sor = 3,
+    NonRepresentable = 254,
+};
+
+type WorkingIndicator = enum {
+    False_0 = 0,
+    True_1 = 1,
+};
+
+type Sor = enum {
+    False_0 = 0,
+    True_1 = 1,
+};
+
+type ExpiryReason = enum {
+    Rejected = 1,
+    ExchangeCanceled = 2,
+    OcoTrigger = 3,
+    OtoPhaseOneExpired = 4,
+    UnfilledIocQuantityExpired = 5,
+    UnfilledFokOrderExpired = 6,
+    InsufficientLiquidity = 7,
+    ExecutionRulePriceRangeExceeded = 8,
+    NonRepresentable = 254,
+};
+
+type MiscFeeType = enum {
+    ExchangeFees = 4,
+    NonRepresentable = 254,
+};
+
+type CancelRestrictions = enum {
+    OnlyNew = 1,
+    OnlyPartiallyFilled = 2,
+    NonRepresentable = 254,
+};
+
+type CxlRejResponseTo = enum {
+    OrderCancelRequest = 0x31,
+    NonRepresentable = 0x7e,
+};
+
+type OrderCancelRequestAndNewOrderSingleMode = enum {
+    StopOnFailure = 1,
+    AllowFailure = 2,
+    NonRepresentable = 254,
+};
+
+type OrderRateLimitExceededMode = enum {
+    DoNothing = 1,
+    CancelOnly = 2,
+    NonRepresentable = 254,
+};
+
+type ResetSeqNumFlag = enum {
+    False_0 = 0,
+    True_1 = 1,
+};
+
+type MessageHandling = enum {
+    Unordered = 1,
+    Sequential = 2,
+    NonRepresentable = 254,
+};
+
+type ResponseMode = enum {
+    Everything = 1,
+    OnlyAcks = 2,
+    NonRepresentable = 254,
+};
+
+type ExecutionReportType = enum {
+    Full = 1,
+    Mini = 2,
+    NonRepresentable = 254,
+};
+
+type DropCopyFlag = enum {
+    False_0 = 0,
+    True_1 = 1,
+};
+
+type SbeSchemaIdVersionDeprecated = enum {
+    False_0 = 0,
+    True_1 = 1,
+};
+
+type ContingencyType = enum {
+    OneCancelsTheOther = 1,
+    OneTriggersTheOther = 2,
+    NonRepresentable = 254,
+};
+
+type Opo = enum {
+    False_0 = 0,
+    True_1 = 1,
+};
+
+type ListTriggerType = enum {
+    Activated = 0x31,
+    PartiallyFilled = 0x32,
+    Filled = 0x33,
+    NonRepresentable = 0x7e,
+};
+
+type ListTriggerAction = enum {
+    Release = 0x31,
+    Cancel = 0x32,
+    NonRepresentable = 0x7e,
+};
+
+type ContingencyTypeOptional = enum {
+    OneCancelsTheOther = 1,
+    OneTriggersTheOther = 2,
+    NonRepresentable = 254,
+};
+
+type ListStatusType = enum {
+    Response = 2,
+    ExecStarted = 4,
+    AllDone = 5,
+    Updated = 100,
+    NonRepresentable = 254,
+};
+
+type ListOrderStatus = enum {
+    Executing = 3,
+    AllDone = 6,
+    Reject = 7,
+    NonRepresentable = 254,
+};
+
+type ListRejectReason = enum {
+    Other = 99,
+    NonRepresentable = 254,
+};
+
+type MassCancelRequestType = enum {
+    CancelSymbolOrders = 0x31,
+    NonRepresentable = 0x7e,
+};
+
+type MassCancelResponse = enum {
+    CancelRequestRejected = 0x30,
+    CancelSymbolOrders = 0x31,
+    NonRepresentable = 0x7e,
+};
+
+type MassCancelRejectReason = enum {
+    Other = 99,
+    NonRepresentable = 254,
+};
+
+type LimitType = enum {
+    OrderLimit = 0x31,
+    MessageLimit = 0x32,
+    SubscriptionLimit = 0x33,
+    NonRepresentable = 0x7e,
+};
+
+type LimitResetIntervalResolution = enum {
+    Second = 0x73,
+    Minute = 0x6d,
+    Hour = 0x68,
+    Day = 0x64,
+    NonRepresentable = 0x7e,
+};
+
+type InstrumentListRequestType = enum {
+    SingleInstrument = 0,
+    AllInstruments = 4,
+    NonRepresentable = 254,
+};
+
+type SubscriptionRequestType = enum {
+    Subscribe = 0x31,
+    Unsubscribe = 0x32,
+    NonRepresentable = 0x7e,
+};
+
+type AggregatedBook = enum {
+    False_0 = 0,
+    True_1 = 1,
+};
+
+type MdEntryType = enum {
+    Bid = 0x30,
+    Offer = 0x31,
+    Trade = 0x32,
+    NonRepresentable = 0x7e,
+};
+
+type MdReqRejReason = enum {
+    DuplicateMdReqId = 0x31,
+    TooManySubscriptions = 0x32,
+    NonRepresentable = 0x7e,
+};
+
+type AggressorSide = enum {
+    Buy = 0x31,
+    Sell = 0x32,
+    NonRepresentable = 0x7e,
+};
+

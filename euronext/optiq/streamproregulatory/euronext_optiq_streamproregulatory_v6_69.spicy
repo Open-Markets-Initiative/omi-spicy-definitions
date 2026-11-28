@@ -1,0 +1,222 @@
+# License: MIT No Attribution
+
+module EuronextOptiqStreamproregulatorySbeV669;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type EuronextOptiqStreamproregulatoryV669 = unit {
+    market_data_packet_header: MarketDataPacketHeader;
+    optiq_message: OptiqMessage[] &eod;
+};
+
+type MarketDataPacketHeader = unit {
+    packet_time: uint64 &convert=time_ns($$);
+    packet_sequence_number: uint32;
+    packet_flags: bitfield(16) {
+        compression: 0;
+        mdg_restart_count: 1..3;
+        psn_high_weight: 4..6;
+        has_start_of_day_snapshot: 7;
+        has_end_of_day_snapshot: 8;
+        has_status_message: 9;
+        reserved_bits: 10..15;
+    } &byte-order=spicy::ByteOrder::Little;
+    channel_id: uint16;
+};
+
+type OptiqMessage = unit {
+    frame: uint16;
+    message_header: MessageHeader;
+    switch ( self.message_header.template_id ) {
+        TemplateId::Rts1PreTradeTransparencyMessage -> rts_1_pre_trade_transparency_message: Rts1PreTradeTransparencyMessage;
+        TemplateId::Rts1PostTradeTransparencyMessage -> rts_1_post_trade_transparency_message: Rts1PostTradeTransparencyMessage;
+        TemplateId::Rts2PostTradeTransparencyMessage -> rts_2_post_trade_transparency_message: Rts2PostTradeTransparencyMessage;
+        TemplateId::ChannelsConfigurationMessage -> channels_configuration_message: ChannelsConfigurationMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type MessageHeader = unit {
+    block_length: uint16;
+    template_id: uint16 &convert=TemplateId($$);
+    schema_id: uint16;
+    version: uint16;
+};
+
+type Rts1PreTradeTransparencyMessage = unit {
+    update_date_and_time: bytes &size=28;
+    instrument_identification_code: bytes &size=12;
+    side: bytes &size=4;
+    market_maker: bytes &size=20;
+    price: bytes &size=20;
+    price_currency: bytes &size=3;
+    price_notation: bytes &size=4;
+    quantity: bytes &size=20;
+    quantity_currency: bytes &size=3;
+    aggregated_number_of_orders_and_quotes: bytes &size=18;
+    venue: bytes &size=4;
+    trading_system_type: bytes &size=4;
+    trading_phase: bytes &size=4;
+    publication_date_and_time: bytes &size=28;
+};
+
+type Rts1PostTradeTransparencyMessage = unit {
+    trading_date_and_time: bytes &size=28;
+    instrument_identification_code: bytes &size=12;
+    price: bytes &size=20;
+    missing_price: bytes &size=4;
+    price_currency: bytes &size=3;
+    price_notation: bytes &size=4;
+    quantity: bytes &size=20;
+    venue_of_execution: bytes &size=4;
+    third_country_trading_venue_execution: bytes &size=4;
+    trading_system_type: bytes &size=4;
+    publication_date_and_time: bytes &size=28;
+    venue_of_publication: bytes &size=4;
+    transaction_identification_code: bytes &size=52;
+    flags: bytes &size=100;
+};
+
+type Rts2PostTradeTransparencyMessage = unit {
+    trading_date_and_time: bytes &size=28;
+    instrument_identification_code: bytes &size=12;
+    price: bytes &size=20;
+    missing_price: bytes &size=4;
+    price_currency: bytes &size=3;
+    price_notation: bytes &size=4;
+    quantity: bytes &size=20;
+    quantity_in_measurement_unit: bytes &size=20;
+    notation_of_the_quantity_in_measurement_unit: bytes &size=4;
+    notional_amount: bytes &size=20;
+    notional_currency: bytes &size=3;
+    venue_of_execution: bytes &size=4;
+    third_country_trading_venue_execution: bytes &size=4;
+    publication_date_and_time: bytes &size=28;
+    venue_of_publication: bytes &size=4;
+    transaction_identification_code: bytes &size=52;
+    transaction_to_be_cleared: bytes &size=5;
+    flags: bytes &size=100;
+    trading_system: bytes &size=4;
+    number_of_transactions: bytes &size=20;
+};
+
+type ChannelsConfigurationMessage = unit {
+    message_name: bytes &size=255;
+    session_trading_day: uint16;
+    kafka_topic_name: bytes &size=20;
+    kafka_topic_content_label: bytes &size=255;
+    data_set_family: bytes &size=255;
+    environment: uint8 &convert=Environment($$);
+    partition_number: uint8;
+    optiq_segment: uint8 &convert=OptiqSegment($$);
+    subsegment: uint8 &convert=Subsegment($$);
+    channel_type: uint8 &convert=ChannelType($$);
+    emitter_type: uint8 &convert=EmitterType($$);
+};
+
+type TemplateId = enum {
+    HealthStatusMessage = 1103,
+    Rts1PreTradeTransparencyMessage = 802,
+    Rts1PostTradeTransparencyMessage = 803,
+    Rts2PostTradeTransparencyMessage = 804,
+    ChannelsConfigurationMessage = 805,
+};
+
+type Environment = enum {
+    Prod = 1,
+    Veua = 2,
+    Peua = 3,
+    Qaint = 4,
+};
+
+type OptiqSegment = enum {
+    Equities = 1,
+    Funds = 2,
+    FixedIncome = 3,
+    WarrantsandCertificates = 4,
+    BoursedeLuxembourg = 5,
+    Options = 6,
+    Futures = 7,
+    Commodities = 8,
+    Indices = 9,
+    TradeReportingandPublication = 10,
+    Block = 14,
+    IndexDerivatives = 11,
+    EquityDerivatives = 12,
+    FinancialDerivatives = 13,
+    Forex = 15,
+    Ibf = 16,
+    ScottishStockExchange = 25,
+    CrossSegmentDerivatives = 98,
+    CrossSegmentCash = 99,
+};
+
+type Subsegment = enum {
+    Funds = 1,
+    FixedIncome = 2,
+    BourseDeLuxembourg = 3,
+    WarrantsandCertificates = 4,
+    EquitiesFrance = 5,
+    EquitiesNetherlands = 6,
+    EquitiesBelgium = 7,
+    EquitiesPortugal = 8,
+    EquitiesDublin = 9,
+    EquitiesNorway = 10,
+    BestofBook = 11,
+    FixedIncomeNordicAbm = 12,
+    EuronextIndices = 13,
+    EuronextiNaVs = 14,
+    EuronextDublinIndices = 15,
+    CommodityDerivatives = 16,
+    CurrencyDerivatives = 17,
+    EquitiesItaly = 18,
+    EquitiesTah = 19,
+    EquityDerivativesFrance = 20,
+    EquityDerivativesNetherlands = 21,
+    EquityDerivativesOther = 22,
+    IndexOptionsFrance = 23,
+    IndexOptionsNetherlands = 24,
+    IndexDerivativesOther = 25,
+    IndexFuturesFrance = 26,
+    IndexFuturesNetherlands = 27,
+    IndexFuturesItaly = 28,
+    ApasiQuotes = 29,
+    ApaTradePublication = 30,
+    BestOfBookFunds = 31,
+    EtfAccess = 32,
+    Block = 33,
+    Forex = 34,
+    IrishBondsandFunds = 35,
+    EquityDerivativesItaly = 36,
+    IndexOptionsItaly = 37,
+    CommodityEnergies = 38,
+    FundsEtfItaly = 39,
+    FixedIncomeItaly = 40,
+    WarrantsItaly = 41,
+    FixedIncomeEtlx = 42,
+    WarrantsEtlx = 43,
+    EquitiesEtlx = 44,
+    EquitiesGem = 45,
+    EquitiesIpoFrance = 46,
+    EquitiesSse = 150,
+};
+
+type ChannelType = enum {
+    FullOrderBookOrderUpdatemessage = 1,
+    FullOrderBookMarketUpdatemessage = 2,
+    Indicesandreferentialchannel = 3,
+    Tradesandreferentialchannel = 4,
+    BestBidandBestOfferchannel = 5,
+    ApasiQuoteschannel = 6,
+    ApaTradePublicationchannel = 7,
+    SynapseTradeschannel = 8,
+    Blockchannel = 9,
+};
+
+type EmitterType = enum {
+    RealTime = 1,
+    Snapshot = 2,
+};
+

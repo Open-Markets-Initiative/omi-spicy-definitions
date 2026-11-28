@@ -81,9 +81,10 @@ type SymbolIndexMappingMessage = unit {
     prev_close_volume: uint32;
     price_resolution: uint8 &convert=PriceResolution($$);
     round_lot: uint8 &convert=RoundLot($$);
-    : skip bytes &size=2;   # padding
-    : skip bytes &size=2;   # padding
-    : skip bytes &size=2;   # padding
+    mpv: uint16;
+    unit_of_trade: uint16;
+    late_close_eligible: uint8 &convert=LateCloseEligible($$);
+    eth_eligible: uint8 &convert=EthEligible($$);
 };
 
 type SymbolClearMessage = unit {
@@ -134,7 +135,7 @@ type OptionsStatusMessage = unit {
     series_index: uint32;
     series_seq_num: uint32;
     series_status: uint8 &convert=SeriesStatus($$);
-    market_state: uint8 &convert=MarketState($$);
+    options_status_market_state: uint8 &convert=OptionsStatusMarketState($$);
     options_status_halt_condition: uint8 &convert=OptionsStatusHaltCondition($$);
 };
 
@@ -298,6 +299,7 @@ type MarketId = enum {
 
 type ExchangeCode = enum {
     NyseAmerican = 0x41,
+    Txse = 0x46,
     Ltse = 0x4c,
     NyseTexas = 0x4d,
     Nyse = 0x4e,
@@ -344,10 +346,21 @@ type RoundLot = enum {
     No = 0x4e,
 };
 
+type LateCloseEligible = enum {
+    NotEligible = 0,
+    Eligible = 1,
+};
+
+type EthEligible = enum {
+    NotEligible = 0,
+    Eligible = 1,
+};
+
 type SecurityStatus = enum {
     TradingHalt = 0x34,
     Resume = 0x35,
-    Suspend = 0x36,
+    SuspendOperationalHalt = 0x36,
+    CorePreOpeningEthEligibleOnly = 0x37,
     ShortSaleRestrictionActivatedDay1 = 0x41,
     ShortSaleRestrictionContinuedDay2 = 0x43,
     ShortSaleRestrictionDeactivated = 0x44,
@@ -368,14 +381,14 @@ type HaltCondition = enum {
     NewsPending = 0x50,
     LuldPause = 0x4d,
     EquipmentChangeover = 0x58,
-    AdditionalInformationRequested = 0x41,
+    SipOutageMaterialSipLatencyOrExtraordinaryMarketActivity = 0x41,
     RegulatoryConcern = 0x43,
     MergerEffective = 0x45,
-    EtfComponentPricesNotAvailable = 0x46,
+    EtfIivEtfComponentsPricesNotAvailable = 0x46,
     CorporateAction = 0x4e,
     NewSecurityOffering = 0x4f,
-    IntradayIndicativeValueNotAvailable = 0x56,
-    Suspend = 0x36,
+    PrimaryListingExchangeDiscretionaryHalt = 0x56,
+    SuspendOperationalHalt = 0x36,
     MarketWideCircuitBreakerHaltLevel1 = 0x31,
     MarketWideCircuitBreakerHaltLevel2 = 0x32,
     MarketWideCircuitBreakerHaltLevel3 = 0x33,
@@ -383,11 +396,13 @@ type HaltCondition = enum {
 
 type SsrTriggeringExchangeId = enum {
     NyseAmerican = 0x41,
-    NasdaqOmxBx = 0x42,
+    NasdaqOmxTx = 0x42,
     NyseNational = 0x43,
     Finra = 0x44,
+    Txse = 0x46,
     N24x = 0x47,
-    Ise = 0x49,
+    MiaxPearl = 0x48,
+    NasdaqIse = 0x49,
     CboeEdga = 0x4a,
     CboeEdgx = 0x4b,
     Ltse = 0x4c,
@@ -397,13 +412,12 @@ type SsrTriggeringExchangeId = enum {
     Nasdaq = 0x51,
     Cts = 0x53,
     NasdaqOmx = 0x54,
+    Memx = 0x55,
     Iex = 0x56,
     Cbsx = 0x57,
     NasdaqOmxPsx = 0x58,
     CboeByx = 0x59,
     CboeBzx = 0x5a,
-    Miax = 0x48,
-    Memx = 0x55,
     NoValue = 0x20,
 };
 
@@ -416,7 +430,7 @@ type MarketState = enum {
     PreOpening = 0x50,
     EarlySession = 0x45,
     CoreSession = 0x4f,
-    LateSessionNonNyseOnly = 0x4c,
+    LateSession = 0x4c,
     Closed = 0x58,
 };
 
@@ -424,6 +438,7 @@ type SeriesType = enum {
     Standard = 0,
     Flex = 1,
     FlexPercentage = 2,
+    Binary = 4,
 };
 
 type PutOrCall = enum {
@@ -432,7 +447,7 @@ type PutOrCall = enum {
 };
 
 type ClosingOnlyIndicator = enum {
-    StandardSeries = 0x30,
+    NormalSeries = 0x30,
     ClosingOnlySeries = 0x31,
 };
 
@@ -440,10 +455,21 @@ type SeriesStatus = enum {
     TradingHalt = 0x34,
     Resume = 0x35,
     Suspend = 0x36,
+    CorePreOpeningEthEligibleOnly = 0x37,
     PreOpening = 0x50,
     BeginAcceptingOrders = 0x42,
+    EarlySessionEthEligibleOnly = 0x45,
+    CoreSession = 0x4f,
+    LateSessionEthEligibleOnly = 0x4c,
+    Closed = 0x58,
+};
+
+type OptionsStatusMarketState = enum {
+    PreOpening = 0x50,
     CoreSession = 0x4f,
     Closed = 0x58,
+    EarlySessionEthEligibleOnly = 0x45,
+    LateSessionEthEligibleOnly = 0x4c,
 };
 
 type OptionsStatusHaltCondition = enum {

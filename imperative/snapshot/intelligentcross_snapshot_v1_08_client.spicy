@@ -1,0 +1,31 @@
+# License: MIT No Attribution
+
+module ImperativeIntelligentcrossSnapshotAspenV108Client;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type IntelligentcrossSnapshotV108 = unit {
+    client_packet_header: ClientPacketHeader;
+    client_payload: LoginMessage;
+};
+
+type ClientPacketHeader = unit {
+    length: uint16;
+    client_message_type: uint8 &convert=ClientMessageType($$);
+};
+
+type LoginMessage = unit {
+    user: bytes &size=6;
+    pass: bytes &size=10;
+    market_day_identifier: bytes &size=9;
+    feed_identifier: bytes &size=1;
+    login_sequence: bytes &size=20;
+};
+
+type ClientMessageType = enum {
+    Login = 0x4c,
+    Heartbeat = 0x52,
+};
+

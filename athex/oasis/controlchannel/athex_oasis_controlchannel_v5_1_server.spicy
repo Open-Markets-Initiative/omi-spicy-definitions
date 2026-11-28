@@ -1,0 +1,133 @@
+# License: MIT No Attribution
+
+module AthexOasisControlchannelIocpV51Server;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type AthexOasisControlchannelV51 = unit {
+    server_message_header: ServerMessageHeader;
+    switch ( self.server_message_header.server_message_type ) {
+        b"SL" -> server_login_message: ServerLoginMessage;
+        b"SC" -> server_close_connection_message: ServerCloseConnectionMessage;
+        b"SS" -> server_channel_status_message: ServerChannelStatusMessage;
+        b"ST" -> server_transmission_message: ServerTransmissionMessage;
+        b"SR" -> server_retransmission_message: ServerRetransmissionMessage;
+        b"AC" -> server_authentication_challenge_message: ServerAuthenticationChallengeMessage;
+        b"GE" -> server_general_error_message: ServerGeneralErrorMessage;
+        b"GN" -> server_general_notification_message: ServerGeneralNotificationMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type ServerMessageHeader = unit {
+    server_message_type: bytes &size=2;
+};
+
+type ServerLoginMessage = unit {
+    result_field: int16 &convert=Result($$);
+    snum: int32;
+};
+
+type ServerCloseConnectionMessage = unit {
+    result_field: int16 &convert=Result($$);
+    snum: int32;
+    channel: uint8 &convert=Channel($$);
+};
+
+type ServerChannelStatusMessage = unit {
+    result_field: int16 &convert=Result($$);
+    snum: int32;
+    channel: uint8 &convert=Channel($$);
+};
+
+type ServerTransmissionMessage = unit {
+    result_field: int16 &convert=Result($$);
+    snum: int32;
+    state: uint8 &convert=State($$);
+    lstpacksent: int32;
+};
+
+type ServerRetransmissionMessage = unit {
+    result_field: int16 &convert=Result($$);
+    snum: int32;
+    state: uint8 &convert=State($$);
+    rid: int32;
+    rrangeb: int32;
+    rrangee: int32;
+};
+
+type ServerAuthenticationChallengeMessage = unit {
+    snum: int32;
+    randnum: int32;
+};
+
+type ServerGeneralErrorMessage = unit {
+    snum: int32;
+    errortype: uint8 &convert=Errortype($$);
+    errorid: int16 &convert=Errorid($$);
+};
+
+type ServerGeneralNotificationMessage = unit {
+    snum: int32;
+    notiftype: uint8 &convert=Notiftype($$);
+    notifid: int16 &convert=Notifid($$);
+    retrid: int32;
+};
+
+type Result = enum {
+    Success = 0,
+    InvalidUserName = 101,
+    InvalidUserPassword = 102,
+    InvalidRandomNumber = 103,
+    AlreadyLoggedIn = 104,
+    InvalidChannelType = 201,
+    TransmissionNeverStarted = 301,
+    TransmissionNeverStopped = 302,
+    InvalidLastPacketSent = 303,
+    InvalidTransmissionDataFeedType = 304,
+    DataFeedTypeNotAllowed = 305,
+    InvalidRetransmissionRange = 401,
+    InvalidRetransmissionId = 402,
+    InvalidRetransmissionCategory = 403,
+    InvalidRetransmissionInstrumentType = 404,
+    RetransmissionNotAllowed = 405,
+    NoMoreRetransmissions = 407,
+    DataChannelDown = 501,
+    ControlChannelAuthenticated = 502,
+    InvalidChannelTypeToCheck = 503,
+};
+
+type Channel = enum {
+    Control = 0x43,
+    Data = 0x44,
+};
+
+type State = enum {
+    Begin = 0x42,
+    Stop = 0x53,
+};
+
+type Errortype = enum {
+    Systemic = 0x53,
+    Transaction = 0x54,
+};
+
+type Errorid = enum {
+    DataChannelLost = 1,
+    ServerClosedDataChannel = 2,
+    ServerLoggedOffClient = 3,
+    RetransmissionContainsNoData = 4,
+    DataChannelExists = 5,
+};
+
+type Notiftype = enum {
+    Systemic = 0x53,
+    Transaction = 0x54,
+};
+
+type Notifid = enum {
+    RetransmissionEnded = 6,
+};
+

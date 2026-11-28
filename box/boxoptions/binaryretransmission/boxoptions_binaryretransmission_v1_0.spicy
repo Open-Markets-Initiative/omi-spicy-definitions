@@ -1,0 +1,707 @@
+# License: MIT No Attribution
+
+module BoxBoxoptionsBinaryretransmissionBoxbinaryV10;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type BoxoptionsBinaryretransmissionV10 = unit {
+    block: Block[] &eod;
+};
+
+type Block = unit {
+    binary_block_header: BinaryBlockHeader;
+    message: Message[] &eod;
+};
+
+type BinaryBlockHeader = unit {
+    block_size: uint16;
+    number_of_messages_in_block: uint16;
+    block_content_bit_field: bitfield(32) {
+        retransmission_request: 0;
+        different_sequence: 1;
+        administrative_messages: 2;
+        option_instrument_present: 3;
+        complex_instrument_present: 4;
+        opening_price_present: 5;
+        market_depth_present: 6;
+        market_depth_with_customer: 7;
+        top_of_book_present: 8;
+        top_of_book_with_customer: 9;
+        auction_present: 10;
+        exposition_present: 11;
+        trade_present: 12;
+        trading_status_present: 13;
+        retransmission_delimiter_present: 14;
+        reserved_bits: 15..31;
+    } &byte-order=spicy::ByteOrder::Little;
+    line_name: uint8 &convert=LineName($$);
+    : skip bytes &size=7;   # padding
+    reference_timestamp: uint64 &convert=time_ns($$);
+    message_sequence_number: uint64;
+};
+
+type Message = unit {
+    message_header: MessageHeader;
+    switch ( self.message_header.message_type ) {
+        MessageType::LoginMessage -> login_message: LoginMessage;
+        MessageType::RetransmissionRequestMessage -> retransmission_request_message: RetransmissionRequestMessage;
+        MessageType::RetransmissionLineStatusMessage -> retransmission_line_status_message: RetransmissionLineStatusMessage;
+        MessageType::HeartbeatMessage -> heartbeat_message: HeartbeatMessage;
+        MessageType::ErrorMessage -> error_message: ErrorMessage;
+        MessageType::NonFlexOptionInstrumentMessage -> non_flex_option_instrument_message: NonFlexOptionInstrumentMessage;
+        MessageType::FlexOptionInstrumentMessage -> flex_option_instrument_message: FlexOptionInstrumentMessage;
+        MessageType::ComplexNonFlexInstrumentMessage -> complex_non_flex_instrument_message: ComplexNonFlexInstrumentMessage;
+        MessageType::ComplexFlexInstrumentMessage -> complex_flex_instrument_message: ComplexFlexInstrumentMessage;
+        MessageType::OptionOpeningPriceMessage -> option_opening_price_message: OptionOpeningPriceMessage;
+        MessageType::OptionMarketDepthLongMessage -> option_market_depth_long_message: OptionMarketDepthLongMessage;
+        MessageType::ComplexMarketDepthLongMessage -> complex_market_depth_long_message: ComplexMarketDepthLongMessage;
+        MessageType::OptionMarketDepthShortMessage -> option_market_depth_short_message: OptionMarketDepthShortMessage;
+        MessageType::Option2SidedQuoteLongMessage -> option_2_sided_quote_long_message: Option2SidedQuoteLongMessage;
+        MessageType::Complex2SidedQuoteLongMessage -> complex_2_sided_quote_long_message: Complex2SidedQuoteLongMessage;
+        MessageType::Option2SidedQuoteShortMessage -> option_2_sided_quote_short_message: Option2SidedQuoteShortMessage;
+        MessageType::Option1SidedQuoteLongMessage -> option_1_sided_quote_long_message: Option1SidedQuoteLongMessage;
+        MessageType::Complex1SidedQuoteLongMessage -> complex_1_sided_quote_long_message: Complex1SidedQuoteLongMessage;
+        MessageType::Option1SidedQuoteShortMessage -> option_1_sided_quote_short_message: Option1SidedQuoteShortMessage;
+        MessageType::OptionRequestForQuoteMessage -> option_request_for_quote_message: OptionRequestForQuoteMessage;
+        MessageType::OptionTradeMessage -> option_trade_message: OptionTradeMessage;
+        MessageType::OptionTradeCancelMessage -> option_trade_cancel_message: OptionTradeCancelMessage;
+        MessageType::ComplexOrderTradeMessage -> complex_order_trade_message: ComplexOrderTradeMessage;
+        MessageType::ComplexOrderTradeCancelMessage -> complex_order_trade_cancel_message: ComplexOrderTradeCancelMessage;
+        MessageType::OptionAuctionMessage -> option_auction_message: OptionAuctionMessage;
+        MessageType::OptionExpositionMessage -> option_exposition_message: OptionExpositionMessage;
+        MessageType::ComplexOrderAuctionMessage -> complex_order_auction_message: ComplexOrderAuctionMessage;
+        MessageType::ComplexOrderExpositionMessage -> complex_order_exposition_message: ComplexOrderExpositionMessage;
+        MessageType::TradingStatusMessage -> trading_status_message: TradingStatusMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type MessageHeader = unit {
+    message_length: uint16;
+    message_type: uint8 &convert=MessageType($$);
+    : skip bytes &size=1;   # padding
+    time_offset_from_reference_time: uint32;
+};
+
+type LoginMessage = unit {
+    user: bytes &size=16;
+    password: bytes &size=16;
+};
+
+type RetransmissionRequestMessage = unit {
+    line_name: uint8 &convert=LineName($$);
+    : skip bytes &size=7;   # padding
+    start_message_sequence_number: uint64;
+    end_message_sequence_number: uint64;
+};
+
+type RetransmissionLineStatusMessage = unit {
+    : skip bytes &size=7;   # padding
+    number_of_lines: uint8;
+    line: Line[self.number_of_lines];
+};
+
+type Line = unit {
+    line_name: uint8 &convert=LineName($$);
+    : skip bytes &size=7;   # padding
+    last_message_sequence_number: uint64;
+};
+
+type HeartbeatMessage = unit {
+    time_field: uint64 &convert=time_ns($$);
+};
+
+type ErrorMessage = unit {
+    message_type_in_error: uint8;
+    error_code: uint8 &convert=ErrorCode($$);
+    : skip bytes &size=6;   # padding
+    error_text: bytes &size=80;
+};
+
+type NonFlexOptionInstrumentMessage = unit {
+    product_id: uint32;
+    unique_group_id: uint16;
+    group: bytes &size=2;
+    instrument_id: bytes &size=4;
+    root_symbol: bytes &size=6;
+    expiration_year: uint16;
+    expiration_month: uint8;
+    expiration_day: uint8;
+    call_put_code: uint8 &convert=CallPutCode($$);
+    option_type: uint8 &convert=OptionType($$);
+    strike_price: int64;
+    underlying_symbol: bytes &size=10;
+    tick_increment_indicator: bytes &size=2;
+    posting_action: uint8 &convert=PostingAction($$);
+    : skip bytes &size=11;   # padding
+};
+
+type FlexOptionInstrumentMessage = unit {
+    product_id: uint32;
+    unique_group_id: uint16;
+    group: bytes &size=2;
+    instrument_id: bytes &size=4;
+    root_symbol: bytes &size=6;
+    expiration_year: uint16;
+    expiration_month: uint8;
+    expiration_day: uint8;
+    call_put_code: uint8 &convert=CallPutCode($$);
+    option_type: uint8 &convert=OptionType($$);
+    strike_price: int64;
+    underlying_symbol: bytes &size=10;
+    tick_increment_indicator: bytes &size=2;
+    posting_action: uint8 &convert=PostingAction($$);
+    : skip bytes &size=11;   # padding
+};
+
+type ComplexNonFlexInstrumentMessage = unit {
+    product_id: uint32;
+    group: bytes &size=2;
+    instrument_id: bytes &size=4;
+    complex_instrument_symbol: bytes &size=30;
+    minimum_price_limit: int64;
+    maximum_price_limit: int64;
+    tick_increment_indicator: bytes &size=2;
+    : skip bytes &size=5;   # padding
+    number_of_legs: uint8;
+    leg: Leg[self.number_of_legs];
+};
+
+type Leg = unit {
+    leg_product_id: uint32;
+    leg_ratio: int32;
+};
+
+type ComplexFlexInstrumentMessage = unit {
+    product_id: uint32;
+    group: bytes &size=2;
+    instrument_id: bytes &size=4;
+    complex_instrument_symbol: bytes &size=30;
+    minimum_price_limit: int64;
+    maximum_price_limit: int64;
+    tick_increment_indicator: bytes &size=2;
+    : skip bytes &size=5;   # padding
+    number_of_legs: uint8;
+    leg: Leg[self.number_of_legs];
+};
+
+type OptionOpeningPriceMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    opening_price_bit_field: bitfield(8) {
+        moo_orders_on_bid_side: 0;
+        moo_orders_on_ask_side: 1;
+        public_customer_on_bid_side: 2;
+        public_customer_on_ask_side: 3;
+        reserved_4: 4..7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=2;   # padding
+    opening_price: int64;
+    bid_size_long: uint32;
+    public_customer_bid_size: uint32;
+    market_on_opening_bid_size: uint32;
+    total_number_of_bid_orders: uint32;
+    ask_size_long: uint32;
+    public_customer_ask_size: uint32;
+    market_on_opening_ask_size: uint32;
+    total_number_of_ask_orders: uint32;
+};
+
+type OptionMarketDepthLongMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    : skip bytes &size=2;   # padding
+    number_of_levels: uint8;
+    market_depth_long_level: MarketDepthLongLevel[self.number_of_levels];
+};
+
+type MarketDepthLongLevel = unit {
+    market_level: uint8 &convert=MarketLevel($$);
+    market_level_bitfield: bitfield(8) {
+        bid_price_changed: 0;
+        bid_size_changed: 1;
+        ask_price_changed: 2;
+        ask_size_changed: 3;
+        pc_presence_on_bid: 4;
+        pc_presence_on_ask: 5;
+        implied_on_bid_side: 6;
+        implied_on_ask_side: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=6;   # padding
+    bid_price_long: int64;
+    bid_size_long: uint32;
+    number_of_bid_orders_long: uint32;
+    ask_price_long: int64;
+    ask_size_long: uint32;
+    number_of_ask_orders_long: uint32;
+};
+
+type ComplexMarketDepthLongMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    : skip bytes &size=2;   # padding
+    number_of_levels: uint8;
+    market_depth_long_level: MarketDepthLongLevel[self.number_of_levels];
+};
+
+type OptionMarketDepthShortMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    : skip bytes &size=2;   # padding
+    number_of_levels: uint8;
+    market_depth_short_level: MarketDepthShortLevel[self.number_of_levels];
+};
+
+type MarketDepthShortLevel = unit {
+    market_level: uint8 &convert=MarketLevel($$);
+    market_level_bitfield: bitfield(8) {
+        bid_price_changed: 0;
+        bid_size_changed: 1;
+        ask_price_changed: 2;
+        ask_size_changed: 3;
+        pc_presence_on_bid: 4;
+        pc_presence_on_ask: 5;
+        implied_on_bid_side: 6;
+        implied_on_ask_side: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=2;   # padding
+    bid_price_short: uint16;
+    bid_size_short: uint16;
+    number_of_bid_orders_short: uint16;
+    ask_price_short: uint16;
+    ask_size_short: uint16;
+    number_of_ask_orders_short: uint16;
+};
+
+type Option2SidedQuoteLongMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    quote_indicator_bitfield: bitfield(8) {
+        bid_price_changed: 0;
+        bid_size_changed: 1;
+        ask_price_changed: 2;
+        ask_size_changed: 3;
+        pc_presence_at_bid_price: 4;
+        pc_presence_at_ask_price: 5;
+        implied_bid_on_top_of_book: 6;
+        implied_ask_on_top_of_book: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=2;   # padding
+    bid_price_long: int64;
+    bid_size_long: uint32;
+    bid_public_customer_size_long: uint32;
+    number_of_bid_orders_long: uint32;
+    : skip bytes &size=4;   # padding
+    ask_price_long: int64;
+    ask_size_long: uint32;
+    ask_public_customer_size_long: uint32;
+    number_of_ask_orders_long: uint32;
+    : skip bytes &size=4;   # padding
+};
+
+type Complex2SidedQuoteLongMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    quote_indicator_bitfield: bitfield(8) {
+        bid_price_changed: 0;
+        bid_size_changed: 1;
+        ask_price_changed: 2;
+        ask_size_changed: 3;
+        pc_presence_at_bid_price: 4;
+        pc_presence_at_ask_price: 5;
+        implied_bid_on_top_of_book: 6;
+        implied_ask_on_top_of_book: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=2;   # padding
+    bid_price_long: int64;
+    bid_size_long: uint32;
+    bid_public_customer_size_long: uint32;
+    number_of_bid_orders_long: uint32;
+    : skip bytes &size=4;   # padding
+    ask_price_long: int64;
+    ask_size_long: uint32;
+    ask_public_customer_size_long: uint32;
+    number_of_ask_orders_long: uint32;
+    : skip bytes &size=4;   # padding
+};
+
+type Option2SidedQuoteShortMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    quote_indicator_bitfield: bitfield(8) {
+        bid_price_changed: 0;
+        bid_size_changed: 1;
+        ask_price_changed: 2;
+        ask_size_changed: 3;
+        pc_presence_at_bid_price: 4;
+        pc_presence_at_ask_price: 5;
+        implied_bid_on_top_of_book: 6;
+        implied_ask_on_top_of_book: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=2;   # padding
+    bid_price_short: uint16;
+    bid_size_short: uint16;
+    bid_public_customer_size_short: uint16;
+    number_of_bid_orders_short: uint16;
+    ask_price_short: uint16;
+    ask_size_short: uint16;
+    ask_public_customer_size_short: uint16;
+    number_of_ask_orders_short: uint16;
+};
+
+type Option1SidedQuoteLongMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    quote_indicator_bitfield: bitfield(8) {
+        bid_price_changed: 0;
+        bid_size_changed: 1;
+        ask_price_changed: 2;
+        ask_size_changed: 3;
+        pc_presence_at_bid_price: 4;
+        pc_presence_at_ask_price: 5;
+        implied_bid_on_top_of_book: 6;
+        implied_ask_on_top_of_book: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=1;   # padding
+    side: uint8 &convert=Side($$);
+    price_long: int64;
+    size_long: uint32;
+    customer_size_long: uint32;
+    number_of_orders_long: uint32;
+    : skip bytes &size=4;   # padding
+};
+
+type Complex1SidedQuoteLongMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    quote_indicator_bitfield: bitfield(8) {
+        bid_price_changed: 0;
+        bid_size_changed: 1;
+        ask_price_changed: 2;
+        ask_size_changed: 3;
+        pc_presence_at_bid_price: 4;
+        pc_presence_at_ask_price: 5;
+        implied_bid_on_top_of_book: 6;
+        implied_ask_on_top_of_book: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=1;   # padding
+    side: uint8 &convert=Side($$);
+    price_long: int64;
+    size_long: uint32;
+    customer_size_long: uint32;
+    number_of_orders_long: uint32;
+    : skip bytes &size=4;   # padding
+};
+
+type Option1SidedQuoteShortMessage = unit {
+    product_id: uint32;
+    status: uint8 &convert=Status($$);
+    quote_indicator_bitfield: bitfield(8) {
+        bid_price_changed: 0;
+        bid_size_changed: 1;
+        ask_price_changed: 2;
+        ask_size_changed: 3;
+        pc_presence_at_bid_price: 4;
+        pc_presence_at_ask_price: 5;
+        implied_bid_on_top_of_book: 6;
+        implied_ask_on_top_of_book: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=1;   # padding
+    side: uint8 &convert=Side($$);
+    price_short: uint16;
+    size_short: uint16;
+    customer_size_short: uint16;
+    number_of_orders_short: uint16;
+};
+
+type OptionRequestForQuoteMessage = unit {
+    product_id: uint32;
+    size_long: uint32;
+};
+
+type OptionTradeMessage = unit {
+    product_id: uint32;
+    trade_number: uint32;
+    trade_price: int64;
+    trade_volume: uint32;
+    trade_indicator_opra_code: uint8 &convert=TradeIndicatorOpraCode($$);
+    customer_indicator: uint8 &convert=CustomerIndicator($$);
+    : skip bytes &size=2;   # padding
+    match_number: bytes &size=8;
+    auction_id: uint32;
+    : skip bytes &size=12;   # padding
+};
+
+type OptionTradeCancelMessage = unit {
+    product_id: uint32;
+    trade_number: uint32;
+    trade_price: int64;
+    trade_volume: uint32;
+    trade_indicator_opra_code: uint8 &convert=TradeIndicatorOpraCode($$);
+    customer_indicator: uint8 &convert=CustomerIndicator($$);
+    : skip bytes &size=2;   # padding
+    match_number: bytes &size=8;
+    auction_id: uint32;
+    : skip bytes &size=12;   # padding
+};
+
+type ComplexOrderTradeMessage = unit {
+    product_id: uint32;
+    trade_number: uint32;
+    trade_price: int64;
+    trade_volume: uint32;
+    trade_indicator_opra_code: uint8 &convert=TradeIndicatorOpraCode($$);
+    customer_indicator: uint8 &convert=CustomerIndicator($$);
+    : skip bytes &size=2;   # padding
+    match_number: bytes &size=8;
+    auction_id: uint32;
+    : skip bytes &size=12;   # padding
+};
+
+type ComplexOrderTradeCancelMessage = unit {
+    product_id: uint32;
+    trade_number: uint32;
+    trade_price: int64;
+    trade_volume: uint32;
+    trade_indicator_opra_code: uint8 &convert=TradeIndicatorOpraCode($$);
+    customer_indicator: uint8 &convert=CustomerIndicator($$);
+    : skip bytes &size=2;   # padding
+    match_number: bytes &size=8;
+    auction_id: uint32;
+    : skip bytes &size=12;   # padding
+};
+
+type OptionAuctionMessage = unit {
+    product_id: uint32;
+    auction_id_or_order_id: uint32;
+    type_field: uint8 &convert=Type($$);
+    auction_status: uint8 &convert=AuctionStatus($$);
+    : skip bytes &size=5;   # padding
+    side: uint8 &convert=Side($$);
+    price_long: int64;
+    size_long: uint32;
+    customer_indicator: uint8 &convert=CustomerIndicator($$);
+    : skip bytes &size=9;   # padding
+    firm_id: uint16;
+    end_time: uint64 &convert=time_ns($$);
+};
+
+type OptionExpositionMessage = unit {
+    product_id: uint32;
+    auction_id_or_order_id: uint32;
+    type_field: uint8 &convert=Type($$);
+    auction_status: uint8 &convert=AuctionStatus($$);
+    : skip bytes &size=5;   # padding
+    side: uint8 &convert=Side($$);
+    price_long: int64;
+    size_long: uint32;
+    customer_indicator: uint8 &convert=CustomerIndicator($$);
+    : skip bytes &size=9;   # padding
+    firm_id: uint16;
+    end_time: uint64 &convert=time_ns($$);
+};
+
+type ComplexOrderAuctionMessage = unit {
+    product_id: uint32;
+    auction_id_or_order_id: uint32;
+    type_field: uint8 &convert=Type($$);
+    auction_status: uint8 &convert=AuctionStatus($$);
+    : skip bytes &size=5;   # padding
+    side: uint8 &convert=Side($$);
+    price_long: int64;
+    size_long: uint32;
+    customer_indicator: uint8 &convert=CustomerIndicator($$);
+    : skip bytes &size=9;   # padding
+    firm_id: uint16;
+    end_time: uint64 &convert=time_ns($$);
+};
+
+type ComplexOrderExpositionMessage = unit {
+    product_id: uint32;
+    auction_id_or_order_id: uint32;
+    type_field: uint8 &convert=Type($$);
+    auction_status: uint8 &convert=AuctionStatus($$);
+    : skip bytes &size=5;   # padding
+    side: uint8 &convert=Side($$);
+    price_long: int64;
+    size_long: uint32;
+    customer_indicator: uint8 &convert=CustomerIndicator($$);
+    : skip bytes &size=9;   # padding
+    firm_id: uint16;
+    end_time: uint64 &convert=time_ns($$);
+};
+
+type TradingStatusMessage = unit {
+    group: bytes &size=2;
+    unique_group_id: uint16;
+    underlying_symbol: bytes &size=10;
+    status: uint8 &convert=Status($$);
+    opening_type: uint8 &convert=OpeningType($$);
+    group_trading_eligibility: bitfield(8) {
+        rth: 0;
+        reserved_7: 1..7;
+    } &byte-order=spicy::ByteOrder::Little;
+    current_trading_session: uint8 &convert=CurrentTradingSession($$);
+    : skip bytes &size=6;   # padding
+    scheduled_opening_time: uint64 &convert=time_ns($$);
+    quoting_width: uint16;
+    quoting_width_type: uint8 &convert=QuotingWidthType($$);
+    : skip bytes &size=5;   # padding
+};
+
+type LineName = enum {
+    TopOfBook = 0x31,
+    MarketDepth = 0x35,
+    Complex = 0x43,
+    Auction = 0x50,
+    Dictionary = 0x44,
+    SnapshotTopOfBook = 0x54,
+    SnapshotOfMarketDepth = 0x4d,
+};
+
+type MessageType = enum {
+    LoginMessage = 1,
+    LoginAcknowledgementMessage = 2,
+    LogoutMessage = 3,
+    LogoutAcknowledgementMessage = 4,
+    RetransmissionRequestMessage = 5,
+    RetransmissionBeginMessage = 6,
+    RetransmissionEndMessage = 7,
+    RetransmissionLineStatusMessage = 8,
+    HeartbeatMessage = 9,
+    EndOfTransmissionMessage = 11,
+    ErrorMessage = 12,
+    NonFlexOptionInstrumentMessage = 20,
+    FlexOptionInstrumentMessage = 21,
+    ComplexNonFlexInstrumentMessage = 25,
+    ComplexFlexInstrumentMessage = 26,
+    OptionOpeningPriceMessage = 58,
+    OptionMarketDepthLongMessage = 30,
+    ComplexMarketDepthLongMessage = 40,
+    OptionMarketDepthShortMessage = 32,
+    Option2SidedQuoteLongMessage = 50,
+    Complex2SidedQuoteLongMessage = 60,
+    Option2SidedQuoteShortMessage = 52,
+    Option1SidedQuoteLongMessage = 70,
+    Complex1SidedQuoteLongMessage = 80,
+    Option1SidedQuoteShortMessage = 72,
+    OptionRequestForQuoteMessage = 59,
+    OptionTradeMessage = 90,
+    OptionTradeCancelMessage = 91,
+    ComplexOrderTradeMessage = 95,
+    ComplexOrderTradeCancelMessage = 96,
+    OptionAuctionMessage = 100,
+    OptionExpositionMessage = 101,
+    ComplexOrderAuctionMessage = 105,
+    ComplexOrderExpositionMessage = 106,
+    TradingStatusMessage = 110,
+};
+
+type ErrorCode = enum {
+    UnknownMessageType = 1,
+    InvalidMessageLength = 2,
+    InvalidCharacters = 3,
+    InvalidProtocolVersion = 4,
+    InvalidLineName = 5,
+    MaximumNumberOfConcurrentRetransmissionRequestReached = 6,
+    InvalidSequenceNumberRange = 7,
+    ContinuousFeedRequestInProgress = 8,
+};
+
+type CallPutCode = enum {
+    Put = 0,
+    Call = 1,
+};
+
+type OptionType = enum {
+    AmericanStandardOption = 0,
+    AmericanFlexOptionPhysicalDelivery = 1,
+    EuropeanFlexOptionPhysicalDelivery = 2,
+    AmericanFlexOptionCashDelivery = 3,
+    EuropeanFlexOptionCashDelivery = 4,
+};
+
+type PostingAction = enum {
+    NoRestriction = 0,
+    ClosingOnlyOrders = 1,
+};
+
+type Status = enum {
+    Initial = 0,
+    PreOpening = 1,
+    Opening = 2,
+    NormalTrading = 3,
+    Forbidden = 4,
+    TradingHalted = 5,
+    Reserved = 6,
+    Suspended = 7,
+    SurveillanceIntervention = 8,
+    Closed = 9,
+};
+
+type MarketLevel = enum {
+    PublicCustomerPresenceAtLevel1 = 0,
+    Level1 = 1,
+    Level2 = 2,
+    Level3 = 3,
+    Level4 = 4,
+    Level5 = 5,
+    ImpliedOrLegging = 6,
+};
+
+type Side = enum {
+    Buy = 0,
+    Sell = 1,
+};
+
+type TradeIndicatorOpraCode = enum {
+    Auto = 0x49,
+    Canc = 0x41,
+    Oseq = 0x42,
+    Isoi = 0x53,
+    Slan = 0x61,
+    Slcn = 0x63,
+    Slft = 0x65,
+    Mlet = 0x66,
+    Mlat = 0x67,
+    Mlct = 0x68,
+    Mlft = 0x69,
+    Mesl = 0x6a,
+    Masl = 0x6c,
+    Mfsl = 0x6d,
+};
+
+type CustomerIndicator = enum {
+    NotAPublicCustomer = 0,
+    PublicCustomer = 1,
+};
+
+type Type = enum {
+    PriceImprovementProcess = 0,
+    FacilitationCrossingMechanism = 1,
+    SolicitationCrossingMechanism = 2,
+    Exposition = 3,
+};
+
+type AuctionStatus = enum {
+    Start = 0,
+    End = 1,
+};
+
+type OpeningType = enum {
+    Auto = 0,
+    Scheduled = 1,
+};
+
+type CurrentTradingSession = enum {
+    NoTrading = 0,
+    RegularTrading = 1,
+};
+
+type QuotingWidthType = enum {
+    StandardQuotingObligations = 0,
+    SpecialQuotingReliefApplied = 1,
+};
+
