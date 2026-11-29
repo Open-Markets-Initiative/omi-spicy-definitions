@@ -1,0 +1,109 @@
+# License: MIT No Attribution
+
+module MoexAstsOrderlistsnapshotSimbaV113;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type MoexAstsOrderlistsnapshotV113 = unit {
+    market_data_packet_header: MarketDataPacketHeader;
+    message: Message[] &eod;
+};
+
+type MarketDataPacketHeader = unit {
+    msg_seq_num: uint32;
+    msg_size: uint16;
+    msg_flags: bitfield(16) {
+        last_fragment: 0;
+        start_of_snapshot: 1;
+        end_of_snapshot: 2;
+        incremental_packet: 3;
+        reserved_5_to_16: 4..15;
+    } &byte-order=spicy::ByteOrder::Little;
+    sending_time: uint64 &convert=time_ns($$);
+};
+
+type Message = unit {
+    sbe_header: SbeHeader;
+    payload: OrderBookSnapshotMessage;
+};
+
+type SbeHeader = unit {
+    block_length: uint16;
+    template_id: uint16 &convert=TemplateId($$);
+    schema_id: uint16;
+    version: uint16;
+};
+
+type OrderBookSnapshotMessage = unit {
+    last_msg_seq_num_processed: uint32;
+    rpt_seq: uint32;
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+    order_book_snapshot_message_no_m_d_entries_groups: OrderBookSnapshotMessageNoMDEntriesGroups;
+};
+
+type OrderBookSnapshotMessageNoMDEntriesGroups = unit {
+    group_size: GroupSize;
+    order_book_snapshot_message_no_m_d_entries_group: OrderBookSnapshotMessageNoMDEntriesGroup[self.group_size.num_in_group];
+};
+
+type GroupSize = unit {
+    block_length: uint16;
+    num_in_group: uint8;
+};
+
+type OrderBookSnapshotMessageNoMDEntriesGroup = unit {
+    md_entry_id: int64;
+    transact_time: uint64 &convert=time_ns($$);
+    md_entry_px: int64;
+    md_entry_size: int64;
+    md_flags: bitfield(32) {
+        order: 0;
+        quote: 1;
+        market_in_auction: 2;
+        md_last_fragment: 3;
+        negotiated: 4;
+        confirmed: 5;
+        dark_pool: 6;
+        auction_result: 7;
+        reserved_9_to_32: 8..31;
+    } &byte-order=spicy::ByteOrder::Little;
+    md_entry_type: uint8 &convert=MdEntryType($$);
+};
+
+type LastFragment = enum {
+    Fragment = 0,
+    LastFragment_1 = 1,
+};
+
+type IncrementalPacket = enum {
+    SnapshotPacket = 0,
+    IncrementalPacket_1 = 1,
+};
+
+type TemplateId = enum {
+    HeartbeatMessage = 1,
+    SequenceResetMessage = 2,
+    BestPricesMessage = 3,
+    EmptyBookMessage = 4,
+    OrderUpdateMessage = 5,
+    OrderExecutionMessage = 6,
+    OrderBookSnapshotMessage = 7,
+    SecurityDefinitionMessage = 8,
+    SecurityStatusMessage = 9,
+    TradingSessionStatusMessage = 11,
+    TradeMessage = 16,
+    LogonMessage = 1000,
+    LogoutMessage = 1001,
+    MarketDataRequestMessage = 1002,
+    MarketDataDummyMessage = 1003,
+};
+
+type MdEntryType = enum {
+    Bid = 0x30,
+    Offer = 0x31,
+    EmptyBook = 0x4a,
+};
+

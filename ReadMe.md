@@ -22,7 +22,7 @@ Updates are greatly appreciated; however, this entire repository is source gener
 
 | Protocol Count | Generated Lines |
 | --- | --- |
-| 1,486 | 1,182,726 |
+| 1,495 | 1,185,946 |
 
 ## Testing
 
@@ -45,7 +45,7 @@ Other generated code can be found at [Omi Repositories](https://github.com/Open-
 
 ## Platforms
 
-> [Athex Oasis][Oasis.Platform] · [CixAts CixAspen][CixAspen.Platform] · [Cme Globex][Globex.Platform] · [Eurex T7][T7.Platform] · [Euronext Optiq][Optiq.Platform] · [NsxAustralia Nets][Nets.Platform] · [Sgx TitanDt][TitanDt.Platform]
+> [Athex Oasis][Oasis.Platform] · [CixAts CixAspen][CixAspen.Platform] · [Cme Globex][Globex.Platform] · [Eurex T7][T7.Platform] · [Euronext Optiq][Optiq.Platform] · [Moex Asts][Asts.Platform] · [NsxAustralia Nets][Nets.Platform] · [Sgx TitanDt][TitanDt.Platform]
 
 ## Consolidators
 
@@ -428,6 +428,10 @@ Enjoy.
 [Miax.SapphireOptions.ExpressOrders]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Miax/Protocols/SapphireOptions/ExpressOrders.md "Express Orders"
 [Miax.SapphireOptions.LiquidityFeed]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Miax/Protocols/SapphireOptions/LiquidityFeed.md "Liquidity Feed"
 [Miax.SapphireOptions.TopOfMarket]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Miax/Protocols/SapphireOptions/TopOfMarket.md "Top of Market"
+[Moex.Asts.InstrumentDefinitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Moex/Protocols/Asts/InstrumentDefinitions.md "SIMBA ASTS Instrument Definitions"
+[Moex.Asts.InstrumentStatus]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Moex/Protocols/Asts/InstrumentStatus.md "SIMBA ASTS Instrument Status"
+[Moex.Asts.OrderListIncremental]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Moex/Protocols/Asts/OrderListIncremental.md "SIMBA ASTS Order List Refresh"
+[Moex.Asts.OrderListSnapshot]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Moex/Protocols/Asts/OrderListSnapshot.md "SIMBA ASTS Order List Snapshot"
 [Moex.Spectra.FutInfoIncremental]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Moex/Protocols/Spectra/FutInfoIncremental.md "SIMBA Spectra Futures Instrument Incremental"
 [Moex.Spectra.FutInfoReplay]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Moex/Protocols/Spectra/FutInfoReplay.md "SIMBA Spectra Futures Instrument Replay"
 [Moex.Spectra.OptInfoIncremental]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Moex/Protocols/Spectra/OptInfoIncremental.md "SIMBA Spectra Options Instrument Incremental"
@@ -827,6 +831,7 @@ Enjoy.
 [ArcaEquities.Exchange]: https://github.com/Open-Markets-Initiative/omi-spicy-definitions/tree/main/nyse/arcaequities "Nyse Arca Equities"
 [ArcaOptions.Exchange]: https://github.com/Open-Markets-Initiative/omi-spicy-definitions/tree/main/nyse/arcaoptions "Nyse Arca Options"
 [AsiaNextDerivatives.Exchange]: https://github.com/Open-Markets-Initiative/omi-spicy-definitions/tree/main/asianext/asianextderivatives "AsiaNext Derivatives"
+[Asts.Platform]: https://github.com/Open-Markets-Initiative/omi-spicy-definitions/tree/main/moex/asts "ASTS"
 [AsxDerivatives.Exchange]: https://github.com/Open-Markets-Initiative/omi-spicy-definitions/tree/main/asx/asxderivatives "Asx Derivatives"
 [AsxSecurities.Exchange]: https://github.com/Open-Markets-Initiative/omi-spicy-definitions/tree/main/asx/asxsecurities "Asx Securities"
 [AthexDerivatives.Exchange]: https://github.com/Open-Markets-Initiative/omi-spicy-definitions/tree/main/athex/athexderivatives "Athens Exchange Derivatives Market"

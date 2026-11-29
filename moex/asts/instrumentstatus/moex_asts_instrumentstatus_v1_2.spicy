@@ -1,0 +1,136 @@
+# License: MIT No Attribution
+
+module MoexAstsInstrumentstatusSimbaV12;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type MoexAstsInstrumentstatusV12 = unit {
+    market_data_packet_header: MarketDataPacketHeader;
+    message: Message[] &eod;
+};
+
+type MarketDataPacketHeader = unit {
+    msg_seq_num: uint32;
+    msg_size: uint16;
+    msg_flags: bitfield(16) {
+        last_fragment: 0;
+        start_of_snapshot: 1;
+        end_of_snapshot: 2;
+        incremental_packet: 3;
+        reserved_5_to_16: 4..15;
+    } &byte-order=spicy::ByteOrder::Little;
+    sending_time: uint64 &convert=time_ns($$);
+};
+
+type Message = unit {
+    sbe_header: SbeHeader;
+    switch ( self.sbe_header.template_id ) {
+        TemplateId::SecurityStatusMessage -> security_status_message: SecurityStatusMessage;
+        TemplateId::TradingSessionStatusMessage -> trading_session_status_message: TradingSessionStatusMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type SbeHeader = unit {
+    block_length: uint16;
+    template_id: uint16 &convert=TemplateId($$);
+    schema_id: uint16;
+    version: uint16;
+};
+
+type SecurityStatusMessage = unit {
+    trading_session_id: uint8 &convert=TradingSessionId($$);
+    trading_session_sub_id: uint8 &convert=TradingSessionSubId($$);
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+    low_limit_px: int64;
+    high_limit_px: int64;
+    sec_status: bytes &size=1;
+};
+
+type TradingSessionStatusMessage = unit {
+    market_segment_id: bytes &size=1;
+    trad_ses_status: uint8 &convert=TradSesStatus($$);
+};
+
+type LastFragment = enum {
+    Fragment = 0,
+    LastFragment_1 = 1,
+};
+
+type IncrementalPacket = enum {
+    SnapshotPacket = 0,
+    IncrementalPacket_1 = 1,
+};
+
+type TemplateId = enum {
+    HeartbeatMessage = 1,
+    SequenceResetMessage = 2,
+    BestPricesMessage = 3,
+    EmptyBookMessage = 4,
+    OrderUpdateMessage = 5,
+    OrderExecutionMessage = 6,
+    OrderBookSnapshotMessage = 7,
+    SecurityDefinitionMessage = 8,
+    SecurityStatusMessage = 9,
+    TradingSessionStatusMessage = 11,
+    TradeMessage = 16,
+    LogonMessage = 1000,
+    LogoutMessage = 1001,
+    MarketDataRequestMessage = 1002,
+    MarketDataDummyMessage = 1003,
+};
+
+type TradingSessionId = enum {
+    Unavailable = 0x4e,
+    Opening = 0x4f,
+    Closed = 0x43,
+    Closing = 0x46,
+    Break = 0x42,
+    Trading = 0x54,
+    AOpening = 0x53,
+    AClosing = 0x4c,
+    ALargePackages = 0x44,
+    ADiscrete = 0x49,
+    AClosingPrice = 0x45,
+    ABidCollection = 0x41,
+    ATrades = 0x61,
+    ABidsBlocked = 0x62,
+    ABidsExcecute = 0x70,
+};
+
+type TradingSessionSubId = enum {
+    Unavailable = 0x4e,
+    Opening = 0x4f,
+    Closed = 0x43,
+    Closing = 0x46,
+    Break = 0x42,
+    Trading = 0x54,
+    AOpening = 0x53,
+    AClosing = 0x4c,
+    ALargePackages = 0x44,
+    ADiscrete = 0x49,
+    AClosingPrice = 0x45,
+    ABidCollection = 0x41,
+    ATrades = 0x61,
+    ABidsBlocked = 0x62,
+    ABidsExcecute = 0x70,
+};
+
+type TradSesStatus = enum {
+    Connected = 100,
+    Disconnected = 101,
+    Restored = 102,
+    Reconnected = 103,
+    StartMain = 105,
+    StopMain = 106,
+    StartAdditional = 107,
+    StopAdditional = 108,
+    Closed = 109,
+    Other = 110,
+    StartMorning = 111,
+    StopMorning = 112,
+};
+

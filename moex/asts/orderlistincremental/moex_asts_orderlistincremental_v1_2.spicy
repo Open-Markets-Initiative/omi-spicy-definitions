@@ -1,0 +1,181 @@
+# License: MIT No Attribution
+
+module MoexAstsOrderlistincrementalSimbaV12;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type MoexAstsOrderlistincrementalV12 = unit {
+    market_data_packet_header: MarketDataPacketHeader;
+    incremental_packet_header: IncrementalPacketHeader;
+    message: Message[] &eod;
+};
+
+type MarketDataPacketHeader = unit {
+    msg_seq_num: uint32;
+    msg_size: uint16;
+    msg_flags: bitfield(16) {
+        last_fragment: 0;
+        start_of_snapshot: 1;
+        end_of_snapshot: 2;
+        incremental_packet: 3;
+        reserved_5_to_16: 4..15;
+    } &byte-order=spicy::ByteOrder::Little;
+    sending_time: uint64 &convert=time_ns($$);
+};
+
+type IncrementalPacketHeader = unit {
+    transact_time: uint64 &convert=time_ns($$);
+    exchange_trading_session_id: uint32;
+};
+
+type Message = unit {
+    sbe_header: SbeHeader;
+    switch ( self.sbe_header.template_id ) {
+        TemplateId::BestPricesMessage -> best_prices_message: BestPricesMessage;
+        TemplateId::OrderUpdateMessage -> order_update_message: OrderUpdateMessage;
+        TemplateId::OrderExecutionMessage -> order_execution_message: OrderExecutionMessage;
+        TemplateId::TradeMessage -> trade_message: TradeMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type SbeHeader = unit {
+    block_length: uint16;
+    template_id: uint16 &convert=TemplateId($$);
+    schema_id: uint16;
+    version: uint16;
+};
+
+type BestPricesMessage = unit {
+    best_prices_message_no_m_d_entries_groups: BestPricesMessageNoMDEntriesGroups;
+};
+
+type BestPricesMessageNoMDEntriesGroups = unit {
+    group_size: GroupSize;
+    best_prices_message_no_m_d_entries_group: BestPricesMessageNoMDEntriesGroup[self.group_size.num_in_group];
+};
+
+type GroupSize = unit {
+    block_length: uint16;
+    num_in_group: uint8;
+};
+
+type BestPricesMessageNoMDEntriesGroup = unit {
+    mkt_bid_px: int64;
+    mkt_offer_px: int64;
+    mkt_bid_size: int64;
+    mkt_offer_size: int64;
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+};
+
+type OrderUpdateMessage = unit {
+    md_entry_id: int64;
+    md_entry_px: int64;
+    md_entry_size: int64;
+    md_flags: bitfield(32) {
+        order: 0;
+        quote: 1;
+        market_in_auction: 2;
+        md_last_fragment: 3;
+        negotiated: 4;
+        confirmed: 5;
+        dark_pool: 6;
+        auction_result: 7;
+        reserved_9_to_32: 8..31;
+    } &byte-order=spicy::ByteOrder::Little;
+    rpt_seq_optional: uint32;
+    md_update_action: uint8 &convert=MdUpdateAction($$);
+    md_entry_type: uint8 &convert=MdEntryType($$);
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+};
+
+type OrderExecutionMessage = unit {
+    md_entry_id: int64;
+    md_entry_px: int64;
+    md_entry_size: int64;
+    last_px: int64;
+    last_qty: int64;
+    trade_id: uint64;
+    md_flags: bitfield(32) {
+        order: 0;
+        quote: 1;
+        market_in_auction: 2;
+        md_last_fragment: 3;
+        negotiated: 4;
+        confirmed: 5;
+        dark_pool: 6;
+        auction_result: 7;
+        reserved_9_to_32: 8..31;
+    } &byte-order=spicy::ByteOrder::Little;
+    rpt_seq_optional: uint32;
+    md_update_action: uint8 &convert=MdUpdateAction($$);
+    md_entry_type: uint8 &convert=MdEntryType($$);
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+};
+
+type TradeMessage = unit {
+    last_px: int64;
+    last_qty: int64;
+    trade_id: uint64;
+    md_flags: bitfield(32) {
+        order: 0;
+        quote: 1;
+        market_in_auction: 2;
+        md_last_fragment: 3;
+        negotiated: 4;
+        confirmed: 5;
+        dark_pool: 6;
+        auction_result: 7;
+        reserved_9_to_32: 8..31;
+    } &byte-order=spicy::ByteOrder::Little;
+    rpt_seq_optional: uint32;
+    md_update_action: uint8 &convert=MdUpdateAction($$);
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+};
+
+type LastFragment = enum {
+    Fragment = 0,
+    LastFragment_1 = 1,
+};
+
+type IncrementalPacket = enum {
+    SnapshotPacket = 0,
+    IncrementalPacket_1 = 1,
+};
+
+type TemplateId = enum {
+    HeartbeatMessage = 1,
+    SequenceResetMessage = 2,
+    BestPricesMessage = 3,
+    EmptyBookMessage = 4,
+    OrderUpdateMessage = 5,
+    OrderExecutionMessage = 6,
+    OrderBookSnapshotMessage = 7,
+    SecurityDefinitionMessage = 8,
+    SecurityStatusMessage = 9,
+    TradingSessionStatusMessage = 11,
+    TradeMessage = 16,
+    LogonMessage = 1000,
+    LogoutMessage = 1001,
+    MarketDataRequestMessage = 1002,
+    MarketDataDummyMessage = 1003,
+};
+
+type MdUpdateAction = enum {
+    New = 0,
+    Change = 1,
+    Delete = 2,
+};
+
+type MdEntryType = enum {
+    Bid = 0x30,
+    Offer = 0x31,
+    EmptyBook = 0x4a,
+};
+

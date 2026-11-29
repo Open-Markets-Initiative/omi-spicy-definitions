@@ -68,8 +68,8 @@ type MessageHeader = unit {
     trader_id: int32;
     error_code: int16 &convert=ErrorCode($$);
     header_timestamp: int64;
-    time_stamp_1: bytes &size=8;
-    time_stamp_2: bytes &size=8;
+    time_stamp_1: uint64;
+    time_stamp_2: uint64;
     message_length: int16;
 };
 
@@ -208,14 +208,14 @@ type UpdateLocalDatabaseDataMessage = unit {
 };
 
 type InnerHeader = unit {
-    inner_trader_id: int32;
+    inner_trader_id: int32 &byte-order=spicy::ByteOrder::Little;
     inner_log_time: int32 &convert=time($$ + 315532800);
     inner_alpha_char: bytes &size=2;
     inner_transaction_code: int16;
     inner_error_code: int16;
     inner_timestamp: int64;
-    inner_time_stamp_1: bytes &size=8;
-    inner_time_stamp_2: bytes &size=8;
+    inner_time_stamp_1: uint64;
+    inner_time_stamp_2: uint64;
     inner_message_length: int16;
 };
 
@@ -225,22 +225,96 @@ type LocalDatabaseData = unit {
 
 type MessageRecordMessage = unit {
     download_header: DownloadHeader;
-    message_download_data: MessageDownloadData;
+    message_download_data: MessageDownloadData(self.download_header.inner_transaction_code);
 };
 
 type DownloadHeader = unit {
     inner_transaction_code: int16;
     inner_log_time: int32 &convert=time($$ + 315532800);
     inner_alpha_char: bytes &size=2;
-    inner_trader_id: int32;
+    inner_trader_id: int32 &byte-order=spicy::ByteOrder::Little;
     inner_error_code: int16;
     inner_timestamp: int64;
-    inner_time_stamp_1: bytes &size=8;
-    inner_time_stamp_2: bytes &size=8;
+    inner_time_stamp_1: uint64;
+    inner_time_stamp_2: uint64;
     inner_message_length: int16;
 };
 
-type MessageDownloadData = unit {
+type MessageDownloadData = unit(inner_transaction_code: int16) {
+    switch ( inner_transaction_code ) {
+        6501 -> broadcast_journal_vct_message: BroadcastJournalVctMessage;
+        6511 -> turnover_vct_messages_body: TurnoverVctMessagesBody;
+        6521 -> turnover_vct_messages_body: TurnoverVctMessagesBody;
+        6531 -> turnover_vct_messages_body: TurnoverVctMessagesBody;
+        6571 -> turnover_vct_messages_body: TurnoverVctMessagesBody;
+        7338 -> download_reference_price: DownloadReferencePrice;
+        * -> download_record_bytes: DownloadRecordBytes;
+    };
+};
+
+type BroadcastJournalVctMessage = unit {
+    branch_number: int16;
+    broker_number: bytes &size=5;
+    action_code: bytes &size=3;
+    st_bcast_destination: bitfield(16) {
+        reserved_112: 0..11;
+        journalling_required: 12;
+        tandem: 13;
+        control_work_station: 14;
+        trader_work_station: 15;
+    } &byte-order=spicy::ByteOrder::Big;
+    : skip bytes &size=26;   # padding
+    broad_cast_message_length: int16;
+    broad_cast_message: bytes &size=239;
+};
+
+type TurnoverVctMessagesBody = unit {
+    token: int32;
+    sec_info: SecInfo;
+    market_type: int16 &convert=MarketType($$);
+    st_bcast_destination: bitfield(16) {
+        reserved_112: 0..11;
+        journalling_required: 12;
+        tandem: 13;
+        control_work_station: 14;
+        trader_work_station: 15;
+    } &byte-order=spicy::ByteOrder::Big;
+    broad_cast_message_length: int16;
+    broad_cast_message: bytes &size=239;
+};
+
+type SecInfo = unit {
+    instrument_name: bytes &size=6;
+    symbol: bytes &size=10;
+    series: bytes &size=2;
+    expiry_date: int32 &convert=time($$ + 315532800);
+    strike_price: int32;
+    option_type: bytes &size=2;
+    ca_level: int16;
+};
+
+type DownloadReferencePrice = unit {
+    reference_price_records: int16 &byte-order=spicy::ByteOrder::Little;
+    reference_price_record: ReferencePriceRecord[cast<uint64>(self.reference_price_records)];
+};
+
+type ReferencePriceRecord = unit {
+    reference_price_contract: ReferencePriceContract;
+    reference_price_token: int32 &byte-order=spicy::ByteOrder::Little;
+    reference_price_amount: int32 &byte-order=spicy::ByteOrder::Little;
+};
+
+type ReferencePriceContract = unit {
+    reference_price_instrument_name: bytes &size=6;
+    reference_price_symbol: bytes &size=10;
+    reference_price_series: bytes &size=2;
+    reference_price_expiry_date: int32 &byte-order=spicy::ByteOrder::Little &convert=time($$ + 315532800);
+    reference_price_strike_price: int32 &byte-order=spicy::ByteOrder::Little;
+    reference_price_option_type: bytes &size=2;
+    reference_price_ca_level: int16 &byte-order=spicy::ByteOrder::Little;
+};
+
+type DownloadRecordBytes = unit {
     download_payload: bytes &eod;
 };
 
@@ -485,7 +559,7 @@ type ReportStatisticsBody = unit {
 
 type MktStatsData = unit {
     contract_desc: ContractDesc;
-    market_type: int16;
+    market_type: int16 &convert=MarketType($$);
     open_price: int32;
     high_price: int32;
     low_price: int32;
@@ -512,7 +586,7 @@ type EnhancedMarketStatisticsReportMessage = unit {
 
 type EnhncdMktStatsData = unit {
     contract_desc: ContractDesc;
-    market_type: int16;
+    market_type: int16 &convert=MarketType($$);
     open_price: int32;
     high_price: int32;
     low_price: int32;
@@ -600,7 +674,7 @@ type SpreadReportStatisticsBody = unit {
 };
 
 type SpdStatsData = unit {
-    market_type: int16;
+    market_type: int16 &convert=MarketType($$);
     instrumentname_1: bytes &size=6;
     symbol_1: bytes &size=10;
     expirydate_1: int32 &convert=time($$ + 315532800);
@@ -866,6 +940,29 @@ type MsSpdLegInfo = unit {
 };
 
 type TransactionCode = enum {
+    BroadcastJournalVctMessage = 6501,
+    SecurityOpenPriceMessage = 6013,
+    SecurityMasterChangeMessage = 7305,
+    InstrumentMasterChangeMessage = 7324,
+    ParticipantMasterChangeMessage = 7306,
+    SecurityStatusChangeMessage = 7320,
+    MarketByOrderAndMarketByPriceMessage = 7200,
+    OnlyMarketByPriceMessage = 7208,
+    EnhancedOnlyMarketByPriceMessage = 17208,
+    TickerAndMarketIndexMessage = 7202,
+    EnhancedTickerAndMarketIndexMessage = 17202,
+    MarketWatchRoundRobinMessage = 7201,
+    EnhancedMarketWatchRoundRobinMessage = 17201,
+    IndicesMessage = 7207,
+    IndustryIndexUpdateMessage = 7203,
+    SpreadMarketByPriceDeltaMessage = 7211,
+    EnhancedSpreadMarketByPriceDeltaMessage = 17211,
+    AssetOpenInterestMessage = 7130,
+    EnhancedAssetOpenInterestMessage = 17130,
+    LimitPriceProtectionRangeMessage = 7220,
+    CasReferencePriceMessage = 7338,
+    TurnoverExceededMessage = 9010,
+    TurnoverExceededMessage_9011 = 9011,
     SignOnRequestInMessage = 2300,
     SignOnRequestOutMessage = 2301,
     SignOffRequestOutMessage = 2321,
@@ -1311,6 +1408,13 @@ type PlMarketStatusAuction = enum {
     Postclose = 4,
 };
 
+type MarketType = enum {
+    NormalMarket = 1,
+    OddLotMarket = 2,
+    SpotMarket = 3,
+    AuctionMarket = 4,
+};
+
 type ParticipantType = enum {
     Initiator = 0x49,
     Competitor = 0x43,
@@ -1346,7 +1450,7 @@ type ReasonCode = enum {
 type BookType = enum {
     RegularLotOrder = 1,
     SpecialTermsOrder = 2,
-    StopLossOrMitOrder = 3,
+    StopLossMitOrder = 3,
     NegotiatedOrder = 4,
     OddLotOrder = 5,
     SpotOrder = 6,
@@ -1374,8 +1478,13 @@ type Stpc = enum {
 };
 
 type Status = enum {
+    PreOpen = 1,
+    Open = 2,
+    Suspended = 3,
+    PreOpenExtended = 4,
+    StockOpenWithMarket = 5,
+    PriceDiscovery = 6,
     EndOfOutage = 0,
-    StartOfOutage = 1,
 };
 
 type BuySell = enum {
