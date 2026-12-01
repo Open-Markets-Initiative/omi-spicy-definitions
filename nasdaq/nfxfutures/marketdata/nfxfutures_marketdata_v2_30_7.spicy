@@ -89,7 +89,7 @@ type TickSizeTableEntry = unit {
 
 type SystemEventMessage = unit {
     timestamp_nanoseconds: uint32;
-    event_code: bytes &size=1;
+    event_code: uint8 &convert=EventCode($$);
 };
 
 type OrderBookStateMessage = unit {
@@ -126,7 +126,7 @@ type OpenInterestMessage = unit {
 
 type PriceMessage = unit {
     timestamp_nanoseconds: uint32;
-    price_type: bytes &size=1;
+    price_type: uint8 &convert=PriceType($$);
     order_book_id: uint32;
     price: int32;
 };
@@ -165,10 +165,22 @@ type LegSide = enum {
     Opposite = 0x43,
 };
 
+type EventCode = enum {
+    StartOfMessages = 0x4f,
+    EndOfMessages = 0x43,
+};
+
 type TradeType = enum {
     BlockTrade = 1,
     ExchangeForPhysical = 2,
     ExchangeForRisk = 11,
     ExchangeForOptions = 14,
+};
+
+type PriceType = enum {
+    PreliminarySettlementPrice = 0x50,
+    FinalSettlementPrice = 0x46,
+    IndexPrice = 0x49,
+    UnderlyingPrice = 0x55,
 };
 

@@ -233,10 +233,17 @@ type OptionsDeleteOrderMessage = unit {
 };
 
 type OptionsOrderExecutionMessage = unit {
+    source_time_ns: uint32 &convert=interval_ns($$);
     series_index: uint32;
     series_seq_num: uint32;
     order_id: uint64;
+    trade_id: uint32;
+    price: int32;
+    volume: uint32;
+    printable_flag: uint8 &convert=PrintableFlag($$);
     : skip bytes &size=1;   # padding
+    trade_cond_1: uint8 &convert=TradeCond1($$);
+    : skip bytes &size=3;   # padding
 };
 
 type OptionsReplaceOrderMessage = unit {
@@ -253,6 +260,7 @@ type OptionsReplaceOrderMessage = unit {
 };
 
 type OptionsImbalanceMessage = unit {
+    source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     series_index: uint32;
     series_seq_num: uint32;
@@ -273,6 +281,7 @@ type OptionsImbalanceMessage = unit {
 };
 
 type OptionsAddOrderRefreshMessage = unit {
+    source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     series_index: uint32;
     series_seq_num: uint32;
@@ -286,6 +295,7 @@ type OptionsAddOrderRefreshMessage = unit {
 };
 
 type OptionsSeriesRfqMessage = unit {
+    source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     series_index: uint32;
     series_seq_num: uint32;
@@ -330,6 +340,7 @@ type OptionsTradeCancelMessage = unit {
 };
 
 type OptionsOutrightSeriesSummaryMessage = unit {
+    source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     series_index: uint32;
     high_price: int32;
@@ -562,6 +573,28 @@ type CustIndicator = enum {
     Derived = 0x44,
 };
 
+type PrintableFlag = enum {
+    TradeNotIncludedInTotalVolume = 0,
+    TradeIncludedInTotalVolume = 1,
+};
+
+type TradeCond1 = enum {
+    OutrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries = 0x61,
+    TradingOfAOutrightSeriesQccOrder = 0x63,
+    OutrightSeriesFloorTrade = 0x65,
+    AllOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions = 0x49,
+    AllOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder = 0x53,
+    AnyOfTheAbovePublishedAfter90SecondsOfOccurring = 0x44,
+    ComplexOrderTradesThatWereNotPartOfCertainTransactions = 0x66,
+    ComplexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder = 0x67,
+    TradingOfAComplexQccOrder = 0x68,
+    ComplexOrderToComplexOrderFloorTrade = 0x69,
+    ComplexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes = 0x6a,
+    ComplexOrderToOutrightSeriesOrderFloorTrade = 0x6d,
+    ComplexOrderWithStockToComplexOrderWithStockFloorTrade = 0x70,
+    ComplexOrderWithStockToOutrightSeriesOrderFloorTrade = 0x73,
+};
+
 type AuctionType = enum {
     CoreOpeningAuction = 0x4d,
     ReopeningAuctionHaltResume = 0x48,
@@ -599,28 +632,6 @@ type Capacity = enum {
 type RfqStatus = enum {
     Start = 0x4f,
     End = 0x51,
-};
-
-type PrintableFlag = enum {
-    TradeNotIncludedInTotalVolume = 0,
-    TradeIncludedInTotalVolume = 1,
-};
-
-type TradeCond1 = enum {
-    OutrightSeriesOrderquoteTradingElectronicallyWithAOutrightSeriesCubeExposedOrderOrOutrightSeriesCubeExposedOrderTradingElectronicallyWithOutrightSeries = 0x61,
-    TradingOfAOutrightSeriesQccOrder = 0x63,
-    OutrightSeriesFloorTrade = 0x65,
-    AllOutrightSeriesElectronicTradesExcludingAwayMarketExecutionsThatWereNotPartOfCertainTransactions = 0x49,
-    AllOutrightSeriesTradesGeneratedAsPartOfAnIntermarketSweepOrder = 0x53,
-    AnyOfTheAbovePublishedAfter90SecondsOfOccurring = 0x44,
-    ComplexOrderTradesThatWereNotPartOfCertainTransactions = 0x66,
-    ComplexOrderTradingElectronicallyWithAComplexCubeExposedOrderOrComplexCubeExposedOrderTradingElectronicallyWithComplexCubeCoveredOrder = 0x67,
-    TradingOfAComplexQccOrder = 0x68,
-    ComplexOrderToComplexOrderFloorTrade = 0x69,
-    ComplexOrderTradingElectronicallyWithTheOutrightSeriesOrdersquotes = 0x6a,
-    ComplexOrderToOutrightSeriesOrderFloorTrade = 0x6d,
-    ComplexOrderWithStockToComplexOrderWithStockFloorTrade = 0x70,
-    ComplexOrderWithStockToOutrightSeriesOrderFloorTrade = 0x73,
 };
 
 type PriceType = enum {

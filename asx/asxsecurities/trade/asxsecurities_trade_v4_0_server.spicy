@@ -1,0 +1,237 @@
+# License: MIT No Attribution
+
+module AsxAsxsecuritiesTradeOuchV40Server;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Big;
+
+public type AsxsecuritiesTradeV40 = unit {
+    server_soup_bin_tcp_packet: ServerSoupBinTcpPacket[] &eod;
+};
+
+type ServerSoupBinTcpPacket = unit {
+    server_packet_header: ServerPacketHeader;
+    switch ( self.server_packet_header.server_packet_type ) {
+        ServerPacketType::DebugPacket -> debug_packet: DebugPacket(self.server_packet_header.packet_length);
+        ServerPacketType::LoginAcceptedPacket -> login_accepted_packet: LoginAcceptedPacket;
+        ServerPacketType::LoginRejectedPacket -> login_rejected_packet: LoginRejectedPacket;
+        ServerPacketType::SequencedDataPacket -> sequenced_data_packet: SequencedDataPacket;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type ServerPacketHeader = unit {
+    packet_length: uint16;
+    server_packet_type: uint8 &convert=ServerPacketType($$);
+};
+
+type DebugPacket = unit(packet_length: uint16) {
+    debug_text: bytes &size=packet_length - 1;
+};
+
+type LoginAcceptedPacket = unit {
+    accepted_session: bytes &size=10;
+    accepted_sequence_number: bytes &size=20;
+};
+
+type LoginRejectedPacket = unit {
+    reject_reason_code: uint8 &convert=RejectReasonCode($$);
+};
+
+type SequencedDataPacket = unit {
+    sequenced_message_type: uint8 &convert=SequencedMessageType($$);
+    switch ( self.sequenced_message_type ) {
+        SequencedMessageType::OrderAcceptedMessage -> order_accepted_message: OrderAcceptedMessage;
+        SequencedMessageType::OrderRejectedMessage -> order_rejected_message: OrderRejectedMessage;
+        SequencedMessageType::OrderReplacedMessage -> order_replaced_message: OrderReplacedMessage;
+        SequencedMessageType::OrderCancelledMessage -> order_cancelled_message: OrderCancelledMessage;
+        SequencedMessageType::OrderExecutedMessage -> order_executed_message: OrderExecutedMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type OrderAcceptedMessage = unit {
+    timestamp_nanoseconds: uint64 &convert=time_ns($$);
+    order_token: bytes &size=14;
+    order_book_id: uint32;
+    side: uint8 &convert=Side($$);
+    order_id: uint64;
+    quantity: uint64;
+    price: int32;
+    time_in_force: uint8 &convert=TimeInForce($$);
+    open_close: uint8;
+    client_account: bytes &size=10;
+    order_state: uint8 &convert=OrderState($$);
+    customer_info: bytes &size=15;
+    exchange_info: bytes &size=32;
+    clearing_participant: bytes &size=1;
+    crossing_key: int32;
+    regulatory_data: RegulatoryData;
+    ouch_order_type: uint8 &convert=OuchOrderType($$);
+    short_sell_quantity: uint64;
+    minimum_acceptable_quantity: uint64;
+};
+
+type RegulatoryData = unit {
+    capacity_of_participant: uint8 &convert=CapacityOfParticipant($$);
+    directed_wholesale: uint8 &convert=DirectedWholesale($$);
+    execution_venue: bytes &size=4;
+    intermediary_id: bytes &size=10;
+    order_origin: bytes &size=20;
+    filler: bytes &size=8;
+};
+
+type OrderRejectedMessage = unit {
+    timestamp_nanoseconds: uint64 &convert=time_ns($$);
+    order_token: bytes &size=14;
+    reject_code: int32;
+};
+
+type OrderReplacedMessage = unit {
+    timestamp_nanoseconds: uint64 &convert=time_ns($$);
+    replacement_order_token: bytes &size=14;
+    previous_order_token: bytes &size=14;
+    order_book_id: uint32;
+    side: uint8 &convert=Side($$);
+    order_id: uint64;
+    quantity: uint64;
+    price: int32;
+    time_in_force: uint8 &convert=TimeInForce($$);
+    open_close: uint8;
+    client_account: bytes &size=10;
+    order_state: uint8 &convert=OrderState($$);
+    customer_info: bytes &size=15;
+    exchange_info: bytes &size=32;
+    clearing_participant: bytes &size=1;
+    crossing_key: int32;
+    regulatory_data: RegulatoryData;
+    ouch_order_type: uint8 &convert=OuchOrderType($$);
+    short_sell_quantity: uint64;
+    minimum_acceptable_quantity: uint64;
+};
+
+type OrderCancelledMessage = unit {
+    timestamp_nanoseconds: uint64 &convert=time_ns($$);
+    order_token: bytes &size=14;
+    order_book_id: uint32;
+    side: uint8 &convert=Side($$);
+    order_id: uint64;
+    reason: uint8 &convert=Reason($$);
+};
+
+type OrderExecutedMessage = unit {
+    timestamp_nanoseconds: uint64 &convert=time_ns($$);
+    order_token: bytes &size=14;
+    order_book_id: uint32;
+    traded_quantity: uint64;
+    trade_price: int32;
+    match_id: bytes &size=12;
+    deal_source: uint16 &convert=DealSource($$);
+    match_attributes: bitfield(8) {
+        passive_aggressive_indicator: 0;
+        crossing_dealing_capacity: 1..2;
+        reserved: 3..7;
+    } &byte-order=spicy::ByteOrder::Big;
+};
+
+type ServerPacketType = enum {
+    DebugPacket = 0x2b,
+    LoginAcceptedPacket = 0x41,
+    LoginRejectedPacket = 0x4a,
+    SequencedDataPacket = 0x53,
+    ServerHeartbeatPacket = 0x48,
+    EndOfSessionPacket = 0x5a,
+};
+
+type RejectReasonCode = enum {
+    NotAuthorized = 0x41,
+    SessionNotAvailable = 0x53,
+};
+
+type SequencedMessageType = enum {
+    OrderAcceptedMessage = 0x41,
+    OrderRejectedMessage = 0x4a,
+    OrderReplacedMessage = 0x55,
+    OrderCancelledMessage = 0x43,
+    OrderExecutedMessage = 0x45,
+};
+
+type Side = enum {
+    BuyOrder = 0x42,
+    SellOrder = 0x53,
+    ShortSellOrder = 0x54,
+    CombinationBuyOrder = 0x43,
+};
+
+type TimeInForce = enum {
+    Day = 0,
+    FillAndKill = 3,
+    FillOrKill = 4,
+};
+
+type OrderState = enum {
+    OnBook = 1,
+    NotOnBook = 2,
+};
+
+type CapacityOfParticipant = enum {
+    Agency = 0x41,
+    Principal = 0x50,
+    Mixed = 0x4d,
+};
+
+type DirectedWholesale = enum {
+    True_x59 = 0x59,
+    False_x4e = 0x4e,
+};
+
+type OuchOrderType = enum {
+    LimitOrder = 0x59,
+    CentrePointOrderMidPointOnly = 0x4e,
+    CentrePointOrderDarkLimitOrder = 0x44,
+    SweepOrder = 0x53,
+    DualPostedSweepOrder = 0x50,
+    CentrePointBlockOrderWithSingleFillMaq = 0x42,
+    CentrePointOrderWithSingleFillMaq = 0x46,
+    LimitSweepOrderWithSingleFillMaq = 0x54,
+    AnyPriceBlockOrder = 0x43,
+    AnyPriceBlockOrderWithSingleFillMaq = 0x45,
+};
+
+type Reason = enum {
+    CancelledByUser = 1,
+    OrderInactivatedDueToConnectionLoss = 4,
+    FillAndKillOrderDeletedInAuction = 9,
+    OrderDeletedByAsx = 10,
+    DeletedDueToSessionChange = 20,
+    InactivatedDueToSessionChange = 21,
+    InactivatedDayOrder = 24,
+    MassCancelledByUser = 101,
+};
+
+type DealSource = enum {
+    ContinuousAutoMatch = 1,
+    AuctionAutoMatch = 20,
+    TailorMadeCombinationMatch = 36,
+    CombinationOrderMatchedAgainstOutrightLegs = 43,
+    BookedUcpTransaction = 44,
+    BookedUcpAuctionTransaction = 45,
+    CentrePointPreferenceMatchedTrade = 46,
+    CentrePointTrade = 47,
+    CentrePointBookedUcp = 48,
+    Reserved49 = 49,
+    BlockTrade = 50,
+    PreferenceBlockTrade = 51,
+    Reserved52 = 52,
+    PostCloseAutoMatch = 90,
+    BookedUcpPostCloseTransaction = 91,
+};
+
+type CrossingDealingCapacity = enum {
+    NotCrossed = 0,
+    PrincipalOrder = 1,
+    AgencyOrder = 2,
+    MixedAgencyAndPrincipalOrder = 3,
+};
+

@@ -21,26 +21,26 @@ type ServerRakeTcpMessage = unit {
 };
 
 type RakeMessageHeader = unit {
-    message_length: uint16;
-    packet_type: uint8 &convert=PacketType($$);
+    message_length: int16;
+    packet_type: int8 &convert=PacketType($$);
 };
 
-type DebugMessage = unit(message_length: uint16) {
-    text: bytes &size=message_length - 1;
+type DebugMessage = unit(message_length: int16) {
+    text: bytes &size=cast<uint64>(message_length - 1);
 };
 
 type LogonResponseMessage = unit {
-    session: uint64;
-    next_sequence_number: uint64;
-    highest_known_sequence_number: uint64;
-    logon_response_code: uint8 &convert=LogonResponseCode($$);
-    number_stream_ids: uint8;
-    instance: uint32;
+    session: int64;
+    next_sequence_number: int64;
+    highest_known_sequence_number: int64;
+    logon_response_code: int8 &convert=LogonResponseCode($$);
+    number_stream_ids: int8;
+    instance: int32;
 };
 
 type TcpSequencedMessage = unit {
-    stream_id: uint8;
-    message_type: uint8 &convert=MessageType($$);
+    stream_id: int8;
+    message_type: int8 &convert=MessageType($$);
     switch ( self.message_type ) {
         MessageType::TradingSessionStatusMessage -> trading_session_status_message: TradingSessionStatusMessage;
         MessageType::DefineSymbolMessage -> define_symbol_message: DefineSymbolMessage;

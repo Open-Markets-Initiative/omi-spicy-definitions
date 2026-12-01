@@ -20,20 +20,20 @@ type ClientRakeTcpMessage = unit {
 };
 
 type RakeMessageHeader = unit {
-    message_length: uint16;
-    packet_type: uint8 &convert=PacketType($$);
+    message_length: int16;
+    packet_type: int8 &convert=PacketType($$);
 };
 
 type LogonRequestPacket = unit {
-    session: uint64;
+    session: int64;
     sender_comp: bytes &size=8;
     token: bytes &size=8;
-    next_sequence_number: uint64;
+    next_sequence_number: int64;
 };
 
-type TcpUnsequencedMessage = unit(message_length: uint16) {
-    message_type: uint8;
-    unsequenced_message: bytes &size=message_length - 2;
+type TcpUnsequencedMessage = unit(message_length: int16) {
+    message_type: int8;
+    unsequenced_message: bytes &size=cast<uint64>(message_length - 2);
 };
 
 type PacketType = enum {

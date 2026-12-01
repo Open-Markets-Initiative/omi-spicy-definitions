@@ -141,7 +141,7 @@ type OrderStatusReportMessage = unit {
     leaves_qty: uint16;
     before_qty: uint16;
     both_leg_sides: uint8 &convert=BothLegSides($$);
-    leg_px: int32;
+    both_leg_pxs: int32;
     both_leg_qtys: uint16;
     org_trans_time_msg_time: OrgTransTimeMsgTime;
     transact_time_msg_time: TransactTimeMsgTime;
@@ -202,7 +202,7 @@ type OrderStatusReportLongFormatMessage = unit {
     leaves_qty: uint16;
     before_qty: uint16;
     both_leg_sides: uint8 &convert=BothLegSides($$);
-    leg_px: int32;
+    both_leg_pxs: int32;
     both_leg_qtys: uint16;
     org_trans_time_msg_time: OrgTransTimeMsgTime;
     transact_time_msg_time: TransactTimeMsgTime;
@@ -249,8 +249,8 @@ type FlexOrderStatusReportMessage = unit {
     switch ( self.sub_hdr.msg_type_ext ) {
         MsgTypeExt::SingleLegOrderWithANumericProductSerialNumber -> symbol_num_x: SymbolNumX;
         MsgTypeExt::SingleLegOrderWithATextualProductSymbol -> symbol_txt_x: SymbolTxtX;
-        MsgTypeExt::MultiLegOrderWithANumericProductSerialNumber -> multi_leg_num: MultiLegNum;
-        MsgTypeExt::MultiLegOrderWithATextualProductSymbol -> multi_leg_txt: MultiLegTxt;
+        MsgTypeExt::MultiLegOrderWithANumericProductSerialNumber -> multi_leg_report_num: MultiLegReportNum(self.no_leg);
+        MsgTypeExt::MultiLegOrderWithATextualProductSymbol -> multi_leg_report_txt: MultiLegReportTxt(self.no_leg);
         * -> unknown: bytes &eod;
     };
     price: int32;
@@ -285,15 +285,15 @@ type SymbolTxtX = unit {
     prod_id: bytes &size=20;
 };
 
-type MultiLegNum = unit {
-    no_leg: uint8;
+type MultiLegReportNum = unit(no_leg: uint8) {
     comb_op: uint8 &convert=CombOp($$);
-    leg_entry_num: LegEntryNum[self.no_leg];
+    leg_report_num: LegReportNum[no_leg];
 };
 
-type LegEntryNum = unit {
+type LegReportNum = unit {
     leg_sym_symbol_num_x: LegSymSymbolNumX;
     leg_side: uint8 &convert=LegSide($$);
+    leg_px: int32;
     leg_qty: uint16;
 };
 
@@ -301,15 +301,15 @@ type LegSymSymbolNumX = unit {
     pseq: uint32;
 };
 
-type MultiLegTxt = unit {
-    no_leg: uint8;
+type MultiLegReportTxt = unit(no_leg: uint8) {
     comb_op: uint8 &convert=CombOp($$);
-    leg_entry_txt: LegEntryTxt[self.no_leg];
+    leg_report_txt: LegReportTxt[no_leg];
 };
 
-type LegEntryTxt = unit {
+type LegReportTxt = unit {
     leg_sym_symbol_txt_x: LegSymSymbolTxtX;
     leg_side: uint8 &convert=LegSide($$);
+    leg_px: int32;
     leg_qty: uint16;
 };
 

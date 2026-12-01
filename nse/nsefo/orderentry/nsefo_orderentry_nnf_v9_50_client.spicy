@@ -14,6 +14,7 @@ type ClientMessage = unit {
     message_header: MessageHeader;
     switch ( self.message_header.transaction_code ) {
         TransactionCode::SignOnRequestInMessage -> sign_on_request_in_message: SignOnRequestInMessage;
+        TransactionCode::SignOnRequestInMessage_5584 -> sign_on_request_in_message: SignOnRequestInMessage;
         TransactionCode::SystemInformationInMessage -> system_information_in_message: SystemInformationInMessage;
         TransactionCode::GatewayRouterRequestMessage -> gateway_router_request_message: GatewayRouterRequestMessage;
         TransactionCode::UpdateLocalDatabaseInMessage -> update_local_database_in_message: UpdateLocalDatabaseInMessage;
@@ -26,26 +27,11 @@ type ClientMessage = unit {
         TransactionCode::PriceModificationMessage_20406 -> price_modification_message: PriceModificationMessage;
         TransactionCode::TradeInquiryMessage -> trade_inquiry_message: TradeInquiryMessage;
         TransactionCode::TradeInquiryMessage_5440 -> trade_inquiry_message: TradeInquiryMessage;
-        TransactionCode::TradeInquiryMessage_5441 -> trade_inquiry_message: TradeInquiryMessage;
-        TransactionCode::TradeInquiryMessage_2223 -> trade_inquiry_message: TradeInquiryMessage;
         TransactionCode::SpreadOrderEntryMessage -> spread_order_entry_message: SpreadOrderEntryMessage;
         TransactionCode::SpreadOrderEntryMessage_2102 -> spread_order_entry_message: SpreadOrderEntryMessage;
         TransactionCode::SpreadOrderEntryMessage_2104 -> spread_order_entry_message: SpreadOrderEntryMessage;
         TransactionCode::SpreadOrderEntryMessage_2106 -> spread_order_entry_message: SpreadOrderEntryMessage;
         TransactionCode::SpreadOrderEntryMessage_2118 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2124 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2125 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2126 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2127 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2130 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2131 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2132 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2133 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2136 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2154 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2155 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_2156 -> spread_order_entry_message: SpreadOrderEntryMessage;
-        TransactionCode::SpreadOrderEntryMessage_9004 -> spread_order_entry_message: SpreadOrderEntryMessage;
         TransactionCode::SpreadOrderEntryMessage_20408 -> spread_order_entry_message: SpreadOrderEntryMessage;
         TransactionCode::SpreadOrderEntryMessage_20410 -> spread_order_entry_message: SpreadOrderEntryMessage;
         TransactionCode::SpreadOrderEntryMessage_20412 -> spread_order_entry_message: SpreadOrderEntryMessage;
@@ -57,10 +43,12 @@ type ClientMessage = unit {
         TransactionCode::BranchOrderValueLimitUpdateMessage -> branch_order_value_limit_update_message: BranchOrderValueLimitUpdateMessage;
         TransactionCode::UserOrderValueLimitUpdateMessage -> user_order_value_limit_update_message: UserOrderValueLimitUpdateMessage;
         TransactionCode::NormalOrderLimitUpdateMessage -> normal_order_limit_update_message: NormalOrderLimitUpdateMessage;
+        TransactionCode::NormalOrderLimitUpdateMessage_5771 -> normal_order_limit_update_message: NormalOrderLimitUpdateMessage;
         TransactionCode::ResetUserPasswordMessage -> reset_user_password_message: ResetUserPasswordMessage;
         TransactionCode::CollateralUserStatusChangeRequestMessage -> collateral_user_status_change_request_message: CollateralUserStatusChangeRequestMessage;
         TransactionCode::UserTradeModifyCancelStatusChangeRequestMessage -> user_trade_modify_cancel_status_change_request_message: UserTradeModifyCancelStatusChangeRequestMessage;
         TransactionCode::UserAddressUnlockRequestMessage -> user_address_unlock_request_message: UserAddressUnlockRequestMessage;
+        TransactionCode::ExchangePortfolioRequestMessage -> exchange_portfolio_request_message: ExchangePortfolioRequestMessage;
         * -> unknown: bytes &eod;
     };
 };
@@ -502,13 +490,20 @@ type UserAddressUnlockRequestMessage = unit {
     : skip bytes &size=70;   # padding
 };
 
+type ExchangePortfolioRequestMessage = unit {
+    last_update_dt_time: int32 &convert=time($$ + 315532800);
+};
+
 type TransactionCode = enum {
     BroadcastJournalVctMessage = 6501,
+    BroadcastJournalVctMessage_6532 = 6532,
     SecurityOpenPriceMessage = 6013,
     SecurityMasterChangeMessage = 7305,
+    SecurityMasterChangeMessage_7340 = 7340,
     InstrumentMasterChangeMessage = 7324,
     ParticipantMasterChangeMessage = 7306,
     SecurityStatusChangeMessage = 7320,
+    SecurityStatusChangeMessage_7210 = 7210,
     MarketByOrderAndMarketByPriceMessage = 7200,
     OnlyMarketByPriceMessage = 7208,
     EnhancedOnlyMarketByPriceMessage = 17208,
@@ -526,8 +521,19 @@ type TransactionCode = enum {
     CasReferencePriceMessage = 7338,
     TurnoverExceededMessage = 9010,
     TurnoverExceededMessage_9011 = 9011,
+    MarketStatusMessage = 6511,
+    MarketStatusMessage_6521 = 6521,
+    MarketStatusMessage_6522 = 6522,
+    MarketStatusMessage_6531 = 6531,
+    MarketStatusMessage_6571 = 6571,
+    CircuitCheckMessage = 6541,
+    SpreadCombinationMasterChangeMessage = 7309,
+    SpreadCombinationMasterChangeMessage_7341 = 7341,
+    SystemInformationBroadcastMessage = 7206,
     SignOnRequestInMessage = 2300,
+    SignOnRequestInMessage_5584 = 5584,
     SignOnRequestOutMessage = 2301,
+    SignOnRequestOutMessage_5585 = 5585,
     SignOffRequestOutMessage = 2321,
     SystemInformationInMessage = 1600,
     SystemInformationOutMessage = 1601,
@@ -559,31 +565,29 @@ type TransactionCode = enum {
     PriceModificationMessage_20406 = 20406,
     TradeInquiryMessage = 5445,
     TradeInquiryMessage_5440 = 5440,
-    TradeInquiryMessage_5441 = 5441,
-    TradeInquiryMessage_2223 = 2223,
     SpreadOrderEntryMessage = 2100,
     SpreadOrderEntryMessage_2102 = 2102,
     SpreadOrderEntryMessage_2104 = 2104,
     SpreadOrderEntryMessage_2106 = 2106,
     SpreadOrderEntryMessage_2118 = 2118,
-    SpreadOrderEntryMessage_2124 = 2124,
-    SpreadOrderEntryMessage_2125 = 2125,
-    SpreadOrderEntryMessage_2126 = 2126,
-    SpreadOrderEntryMessage_2127 = 2127,
-    SpreadOrderEntryMessage_2130 = 2130,
-    SpreadOrderEntryMessage_2131 = 2131,
-    SpreadOrderEntryMessage_2132 = 2132,
-    SpreadOrderEntryMessage_2133 = 2133,
-    SpreadOrderEntryMessage_2136 = 2136,
-    SpreadOrderEntryMessage_2154 = 2154,
-    SpreadOrderEntryMessage_2155 = 2155,
-    SpreadOrderEntryMessage_2156 = 2156,
-    SpreadOrderEntryMessage_9004 = 9004,
     SpreadOrderEntryMessage_20408 = 20408,
     SpreadOrderEntryMessage_20410 = 20410,
     SpreadOrderEntryMessage_20412 = 20412,
     SpreadOrderEntryMessage_20414 = 20414,
     SpreadOrderEntryMessage_20416 = 20416,
+    SpreadOrderResponseMessage = 2124,
+    SpreadOrderResponseMessage_2125 = 2125,
+    SpreadOrderResponseMessage_2126 = 2126,
+    SpreadOrderResponseMessage_2127 = 2127,
+    SpreadOrderResponseMessage_2130 = 2130,
+    SpreadOrderResponseMessage_2131 = 2131,
+    SpreadOrderResponseMessage_2132 = 2132,
+    SpreadOrderResponseMessage_2133 = 2133,
+    SpreadOrderResponseMessage_2136 = 2136,
+    SpreadOrderResponseMessage_2154 = 2154,
+    SpreadOrderResponseMessage_2155 = 2155,
+    SpreadOrderResponseMessage_2156 = 2156,
+    SpreadOrderResponseMessage_9004 = 9004,
     TradeConfirmationMessage = 2222,
     TradeConfirmationMessage_2212 = 2212,
     TradeConfirmationMessage_2282 = 2282,
@@ -612,6 +616,7 @@ type TransactionCode = enum {
     BranchOrderValueLimitUpdateMessage = 5716,
     UserOrderValueLimitUpdateMessage = 5730,
     NormalOrderLimitUpdateMessage = 5732,
+    NormalOrderLimitUpdateMessage_5771 = 5771,
     ResetUserPasswordMessage = 5740,
     CollateralUserStatusChangeRequestMessage = 5744,
     CollateralUserStatusChangeResponseMessage = 5745,
@@ -620,9 +625,16 @@ type TransactionCode = enum {
     UserAddressUnlockRequestMessage = 5427,
     UserAddressUnlockConfirmMessage = 5428,
     UserAddressUnlockApproveMessage = 5483,
+    UserAddressUnlockApproveMessage_5484 = 5484,
     GiveupConfirmationMessage = 4506,
     GiveupConfirmationMessage_4507 = 4507,
     OrderCancellationConfirmationMessage = 2075,
+    ExchangePortfolioRequestMessage = 1775,
+    ExchangePortfolioResponseMessage = 1776,
+    ErrorResponseMessage = 2302,
+    BranchOrderValueLimitUpdateResponseMessage = 5717,
+    ResetUserPasswordResponseMessage = 5741,
+    InvalidMessageLengthResponseMessage = 2322,
 };
 
 type ErrorCode = enum {

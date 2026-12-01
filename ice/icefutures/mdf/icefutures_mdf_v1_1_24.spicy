@@ -226,7 +226,7 @@ type EndOfDayMarketSummaryMessage = unit {
 
 type MarketEventMessage = unit {
     market_id: int32;
-    event_type: bytes &size=1;
+    event_type: uint8 &convert=EventType($$);
     message_date_time: int64 &convert=time($$ / 1000.0);
 };
 
@@ -498,7 +498,7 @@ type NewOptionsMarketDefinitionMessage = unit {
     settle_price_denominator: bytes &size=1;
     unit_qty_denominator: bytes &size=1;
     tick_value: int64;
-    flex_allowed: bytes &size=1;
+    flex_allowed: uint8 &convert=FlexAllowed($$);
     settlement_type: uint8 &convert=SettlementType($$);
     is_block_only: uint8 &convert=IsBlockOnly($$);
     gt_allowed: uint8 &convert=GtAllowed($$);
@@ -649,6 +649,10 @@ type Status = enum {
 type IsOfficial = enum {
     Yes = 0x59,
     No = 0x4e,
+};
+
+type EventType = enum {
+    ImplicationDisabledForTheMarket = 0x41,
 };
 
 type IplHoldType = enum {
@@ -995,6 +999,11 @@ type OptionsStyle = enum {
 type OptionsExpirationType = enum {
     Monthly = 0x4d,
     Daily = 0x44,
+};
+
+type FlexAllowed = enum {
+    Yes = 0x59,
+    No = 0x4e,
 };
 
 type GuaranteedCrossSupported = enum {

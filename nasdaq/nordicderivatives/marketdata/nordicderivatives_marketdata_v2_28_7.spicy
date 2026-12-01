@@ -100,7 +100,7 @@ type TickSizeTableEntry = unit {
 
 type SystemEventMessage = unit {
     timestamp_nanoseconds: uint32;
-    event_code: bytes &size=1;
+    event_code: uint8 &convert=EventCode($$);
 };
 
 type ReportedTrade = unit {
@@ -129,7 +129,7 @@ type QuoteRequestMessage = unit {
     reserved_alpha_7: bytes &size=7;
     reserved_alpha_5: bytes &size=5;
     reserved_alpha_1: bytes &size=1;
-    side: bytes &size=1;
+    side: uint8 &convert=Side($$);
     quantity: uint64;
 };
 
@@ -142,10 +142,10 @@ type OpenInterestMesssage = unit {
 
 type PriceMessage = unit {
     timestamp_nanoseconds: uint32;
-    price_type: bytes &size=1;
+    price_type: uint8 &convert=PriceType($$);
     order_book_id: uint32;
     price_price_4: int32;
-    price_source: bytes &size=1;
+    price_source: uint8 &convert=PriceSource($$);
 };
 
 type MarketByLevelMessage = unit {
@@ -217,6 +217,29 @@ type OptionStyle = enum {
 type LegSide = enum {
     AsDefined = 0x42,
     Opposite = 0x43,
+};
+
+type EventCode = enum {
+    StartOfMessages = 0x4f,
+    EndOfMessages = 0x43,
+};
+
+type Side = enum {
+    BuyQuoteRequested = 0x42,
+    SellQuoteRequested = 0x53,
+    RequestForCross = 0x43,
+    DoubleSidedQuoteRequested = 0x20,
+};
+
+type PriceType = enum {
+    SettlementPrice = 0x53,
+    Indicative = 0x49,
+    MarginPrice = 0x4d,
+};
+
+type PriceSource = enum {
+    Exchange = 0x45,
+    Theoretical = 0x54,
 };
 
 type LastMessage = enum {

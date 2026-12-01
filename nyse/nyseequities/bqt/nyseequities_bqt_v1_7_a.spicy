@@ -138,7 +138,12 @@ type ConsolidatedTradingSessionChangeMessage = unit {
     source_time_ns: uint32 &convert=interval_ns($$);
     symbol_index: uint32;
     symbol_seq_num: uint32;
-    trade_session: uint8;
+    trade_session: bitfield(8) {
+        ok_for_morning_hours: 0;
+        ok_for_national_hours_core: 1;
+        ok_for_late_hours: 2;
+        reserved: 3..7;
+    } &byte-order=spicy::ByteOrder::Little;
     market_id: uint16 &convert=MarketId($$);
 };
 

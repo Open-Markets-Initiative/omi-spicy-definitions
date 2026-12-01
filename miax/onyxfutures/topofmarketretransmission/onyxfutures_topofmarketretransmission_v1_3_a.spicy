@@ -167,8 +167,8 @@ type SystemStateMessage = unit {
 type InstrumentTradingStatusNotificationMessage = unit {
     timestamp: uint64 &convert=time_ns($$);
     instrument_id: uint32;
-    trading_status: uint8;
-    market_state: uint8;
+    trading_status: uint8 &convert=TradingStatus($$);
+    market_state: uint8 &convert=MarketState($$);
 };
 
 type BestBidAndOfferMessage = unit {
@@ -373,6 +373,22 @@ type SystemStatus = enum {
     EndOfSystemHours = 0x43,
     StartOfTestSessionSentBeforeTests = 0x31,
     EndOfTestSession = 0x32,
+};
+
+type TradingStatus = enum {
+    PreOpen = 1,
+    OpeningFreeze = 2,
+    Trading = 3,
+    Halt = 4,
+    OperationalHalt = 5,
+    Closed = 6,
+};
+
+type MarketState = enum {
+    PreOpening = 1,
+    Extended1TradingSession = 2,
+    RegularTradingSession = 3,
+    Extended2TradingSession = 4,
 };
 
 type TradeType = enum {

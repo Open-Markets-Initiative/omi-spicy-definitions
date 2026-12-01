@@ -50,8 +50,8 @@ type MessageHeader = unit {
 
 type DcMarketStatusChangeMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     emm: uint8 &convert=Emm($$);
     event_id: uint64;
     phase_id: uint8 &convert=PhaseId($$);
@@ -93,8 +93,8 @@ type DcMarketStatusChangeMessage = unit {
 
 type DcPriceUpdateMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     emm: uint8 &convert=Emm($$);
     event_id: uint64;
     event_time: uint64 &convert=time_ns($$);
@@ -108,8 +108,8 @@ type DcPriceUpdateMessage = unit {
 
 type LongOrderMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     order_event_type: uint8 &convert=OrderEventType($$);
     account_type_internal: uint8 &convert=AccountTypeInternal($$);
     ack_phase: uint8 &convert=AckPhase($$);
@@ -124,8 +124,8 @@ type LongOrderMessage = unit {
         executed_upon_entry_flag: 7;
     } &byte-order=spicy::ByteOrder::Little;
     ack_type: uint8 &convert=AckType($$);
-    book_in_optional: uint64;
-    book_out_time_optional: uint64;
+    book_in_optional: uint64 &convert=time_ns($$);
+    book_out_time_optional: uint64 &convert=time_ns($$);
     client_order_id_optional: int64;
     dark_execution_instruction: bitfield(8) {
         dark_indicator: 0;
@@ -161,8 +161,8 @@ type LongOrderMessage = unit {
         frmaramplp: 5;
         reserved_7_to_8: 6..7;
     } &byte-order=spicy::ByteOrder::Little;
-    oegin_from_member_optional: uint64;
-    oegout_time_to_me_optional: uint64;
+    oegin_from_member_optional: uint64 &convert=time_ns($$);
+    oegout_time_to_me_optional: uint64 &convert=time_ns($$);
     order_id: uint64;
     order_priority: uint64;
     order_px: int64;
@@ -191,7 +191,7 @@ type LongOrderMessage = unit {
         nav_trade_expressed_in_price_currency: 6;
         deferred_publication: 7;
     } &byte-order=spicy::ByteOrder::Little;
-    trade_time: uint64;
+    trade_time: uint64 &convert=time_ns($$);
     trade_type: uint8 &convert=TradeType($$);
     kill_reason: uint16 &convert=KillReason($$);
     breached_collar_price: int64;
@@ -421,17 +421,17 @@ type LongOrderShortCodesDetailsModifiableGroup = unit {
 
 type DcShortOrderRejectMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     order_event_type: uint8 &convert=OrderEventType($$);
-    book_in: uint64;
-    book_out_time: uint64;
+    book_in: uint64 &convert=time_ns($$);
+    book_out_time: uint64 &convert=time_ns($$);
     client_order_id: int64;
     emm: uint8 &convert=Emm($$);
     event_id: uint64;
     firm_id: bytes &size=8;
-    oegin_from_member_optional: uint64;
-    oegout_time_to_me: uint64;
+    oegin_from_member_optional: uint64 &convert=time_ns($$);
+    oegout_time_to_me: uint64 &convert=time_ns($$);
     order_id: uint64;
     symbol_index: uint32;
     breached_collar_price: int64;
@@ -477,13 +477,13 @@ type DCShortOrderRejectMessageShortCodesDetailsModifiableGroup = unit {
 
 type DcShortTradeCancellationMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     execution_id: uint32;
     emm: uint8 &convert=Emm($$);
     event_id: uint64;
     symbol_index: uint32;
-    book_in: uint64;
+    book_in: uint64 &convert=time_ns($$);
     last_traded_px: int64;
     last_shares: uint64;
     trade_unique_identifier: bytes &size=16;
@@ -491,8 +491,8 @@ type DcShortTradeCancellationMessage = unit {
 
 type DcStaticCollarsMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     symbol_index: uint32;
     emm: uint8 &convert=Emm($$);
     d_c_static_collars_message_static_collarsrep_groups: DCStaticCollarsMessageStaticCollarsrepGroups;
@@ -510,13 +510,13 @@ type DCStaticCollarsMessageStaticCollarsrepGroup = unit {
 
 type TradeBustNotificationMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     firm_id: bytes &size=8;
     oe_session_id: uint64;
     order_side: uint8 &convert=OrderSide($$);
-    book_out_time: uint64;
-    book_in_time: uint64;
+    book_out_time: uint64 &convert=time_ns($$);
+    book_in_time: uint64 &convert=time_ns($$);
     symbol_index: uint32;
     emm: uint8 &convert=Emm($$);
     execution_id: uint32;
@@ -534,7 +534,7 @@ type TradeBustNotificationMessage = unit {
     } &byte-order=spicy::ByteOrder::Little;
     clearing_firm_id: bytes &size=8;
     trading_capacity: uint8 &convert=TradingCapacity($$);
-    oegin_from_member: uint64;
+    oegin_from_member: uint64 &convert=time_ns($$);
     execution_phase: uint8 &convert=ExecutionPhase($$);
     trade_qualifier: bitfield(8) {
         uncrossing_trade: 0;
@@ -608,10 +608,10 @@ type TradeBustNotificationShortCodesDetailsModifiableGroup = unit {
 
 type DcQuoteMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
-    book_in: uint64;
-    book_out_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
+    book_in: uint64 &convert=time_ns($$);
+    book_out_time: uint64 &convert=time_ns($$);
     symbol_index: uint32;
     emm: uint8 &convert=Emm($$);
     event_id: uint64;
@@ -737,10 +737,10 @@ type DCQuoteMessageModifiableShortCodesGroup = unit {
 
 type DcafqrfeMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     afq_reason: uint8 &convert=AfqReason($$);
-    book_out_time: uint64;
+    book_out_time: uint64 &convert=time_ns($$);
     emm: uint8 &convert=Emm($$);
     event_id: uint64;
     symbol_index: uint32;
@@ -751,13 +751,13 @@ type DcafqrfeMessage = unit {
 
 type DcDeclarationNewMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     message_sending_time: uint64;
-    book_in: uint64;
-    book_out_time: uint64;
-    oegin_from_member: uint64;
-    oegout_time_to_me: uint64;
+    book_in: uint64 &convert=time_ns($$);
+    book_out_time: uint64 &convert=time_ns($$);
+    oegin_from_member: uint64 &convert=time_ns($$);
+    oegout_time_to_me: uint64 &convert=time_ns($$);
     event_id: uint64;
     declaration_event_type: uint8 &convert=DeclarationEventType($$);
     firm_id: bytes &size=8;
@@ -788,13 +788,13 @@ type DcDeclarationNewMessage = unit {
 
 type DcShortDeclarationRejectMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     message_sending_time: uint64;
-    book_in: uint64;
-    book_out_time: uint64;
-    oegin_from_member: uint64;
-    oegout_time_to_me: uint64;
+    book_in: uint64 &convert=time_ns($$);
+    book_out_time: uint64 &convert=time_ns($$);
+    oegin_from_member: uint64 &convert=time_ns($$);
+    oegout_time_to_me: uint64 &convert=time_ns($$);
     event_id: uint64;
     declaration_event_type: uint8 &convert=DeclarationEventType($$);
     firm_id: bytes &size=8;
@@ -808,13 +808,13 @@ type DcShortDeclarationRejectMessage = unit {
 
 type DcShortDeclarationCancelMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     message_sending_time: uint64;
-    book_in: uint64;
-    book_out_time: uint64;
-    oegin_from_member: uint64;
-    oegout_time_to_me: uint64;
+    book_in: uint64 &convert=time_ns($$);
+    book_out_time: uint64 &convert=time_ns($$);
+    oegin_from_member: uint64 &convert=time_ns($$);
+    oegout_time_to_me: uint64 &convert=time_ns($$);
     event_id: uint64;
     declaration_event_type: uint8 &convert=DeclarationEventType($$);
     firm_id: bytes &size=8;
@@ -828,14 +828,14 @@ type DcShortDeclarationCancelMessage = unit {
 
 type DcShortTradeDeclarationMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     event_id: uint64;
     emm: uint8 &convert=Emm($$);
     symbol_index: uint32;
     execution_id: uint32;
     cross_order_indicator: uint8;
-    trade_time: uint64;
+    trade_time: uint64 &convert=time_ns($$);
     publication_time: uint64;
     session_optional: uint8 &convert=SessionOptional($$);
     trade_type: uint8 &convert=TradeType($$);
@@ -859,7 +859,7 @@ type DCShortTradeDeclarationMessageShortTradeDeclarationsGroup = unit {
     firm_id: bytes &size=8;
     oe_partition_id: uint16;
     logical_access_id: uint32;
-    book_in: uint64;
+    book_in: uint64 &convert=time_ns($$);
     trader_id: bytes &size=16;
     investor_id: bytes &size=16;
     principal_code: bytes &size=8;
@@ -872,9 +872,9 @@ type DCShortTradeDeclarationMessageShortTradeDeclarationsGroup = unit {
 
 type DcShortTradeDeclarationCancellationMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
-    book_in: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
+    book_in: uint64 &convert=time_ns($$);
     event_id: uint64;
     emm: uint8 &convert=Emm($$);
     execution_id: uint32;
@@ -885,13 +885,13 @@ type DcShortTradeDeclarationCancellationMessage = unit {
 
 type DcTradeBustDeclarationMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     message_sending_time: uint64;
-    book_in: uint64;
-    book_out_time: uint64;
-    oegin_from_member: uint64;
-    oegout_time_to_me: uint64;
+    book_in: uint64 &convert=time_ns($$);
+    book_out_time: uint64 &convert=time_ns($$);
+    oegin_from_member: uint64 &convert=time_ns($$);
+    oegout_time_to_me: uint64 &convert=time_ns($$);
     event_id: uint64;
     declaration_event_type: uint8 &convert=DeclarationEventType($$);
     firm_id: bytes &size=8;
@@ -916,13 +916,13 @@ type DcTradeBustDeclarationMessage = unit {
 
 type DcTradeMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     event_id: uint64;
     execution_id: uint32;
     quantity: uint64;
     price_optional: int64;
-    trade_time: uint64;
+    trade_time: uint64 &convert=time_ns($$);
     publication_time: uint64;
     session_optional: uint8 &convert=SessionOptional($$);
     exec_phase: uint8 &convert=ExecPhase($$);
@@ -978,7 +978,7 @@ type DCTradeMessageMatchedOrdersGroup = unit {
     firm_id: bytes &size=8;
     oe_partition_id_optional: uint16;
     logical_access_id_optional: uint32;
-    book_in_optional: uint64;
+    book_in_optional: uint64 &convert=time_ns($$);
     trade_qualifier_optional: bitfield(8) {
         uncrossing_trade: 0;
         first_trade_price: 1;
@@ -1012,7 +1012,7 @@ type DCTradeMessageMatchedDeclarationsGroup = unit {
     firm_id: bytes &size=8;
     oe_partition_id_optional: uint16;
     logical_access_id_optional: uint32;
-    book_in_optional: uint64;
+    book_in_optional: uint64 &convert=time_ns($$);
     account_type_optional: uint8 &convert=AccountTypeOptional($$);
     client_order_id: int64;
     free_text: bytes &size=18;
@@ -1026,13 +1026,13 @@ type DCTradeMessageMatchedDeclarationsGroup = unit {
 
 type DcShortDeclarationFillMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     message_sending_time: uint64;
-    book_in: uint64;
-    book_out_time: uint64;
-    oegin_from_member: uint64;
-    oegout_time_to_me: uint64;
+    book_in: uint64 &convert=time_ns($$);
+    book_out_time: uint64 &convert=time_ns($$);
+    oegin_from_member: uint64 &convert=time_ns($$);
+    oegout_time_to_me: uint64 &convert=time_ns($$);
     operation_type: uint8 &convert=OperationType($$);
     declaration_event_type: uint8 &convert=DeclarationEventType($$);
     declaration_status: uint8 &convert=DeclarationStatus($$);
@@ -1044,7 +1044,7 @@ type DcShortDeclarationFillMessage = unit {
     quantity: uint64;
     side: uint8 &convert=Side($$);
     cross_order_indicator: uint8;
-    trade_time: uint64;
+    trade_time: uint64 &convert=time_ns($$);
     entering_counterparty: bytes &size=8;
     session_optional: uint8 &convert=SessionOptional($$);
     trade_type: uint8 &convert=TradeType($$);
@@ -1066,11 +1066,11 @@ type DcShortDeclarationFillMessage = unit {
 
 type DcQuoteRequestMessage = unit {
     msg_seq_num: uint32;
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     event_id: uint64;
-    book_in: uint64;
-    book_out_time: uint64;
+    book_in: uint64 &convert=time_ns($$);
+    book_out_time: uint64 &convert=time_ns($$);
     client_order_id: int64;
     dark_execution_instruction: bitfield(8) {
         dark_indicator: 0;
@@ -1085,8 +1085,8 @@ type DcQuoteRequestMessage = unit {
     firm_id: bytes &size=8;
     firm_id_publication: uint8;
     oe_session_id: uint64;
-    oegin_from_member: uint64;
-    oegout_time_to_me: uint64;
+    oegin_from_member: uint64 &convert=time_ns($$);
+    oegout_time_to_me: uint64 &convert=time_ns($$);
     order_id: uint64;
     order_qty: uint64;
     order_side_optional: uint8 &convert=OrderSideOptional($$);
@@ -1122,10 +1122,10 @@ type DCQuoteRequestMessageShortCodesDetailsNonModifiableGroup = unit {
 };
 
 type DcClearBookMessage = unit {
-    produce_time: uint64;
-    consume_time: uint64;
+    produce_time: uint64 &convert=time_ns($$);
+    consume_time: uint64 &convert=time_ns($$);
     sequence_time: uint64;
-    book_in_time: uint64;
+    book_in_time: uint64 &convert=time_ns($$);
     symbol_index: uint32;
     emm: uint8 &convert=Emm($$);
 };

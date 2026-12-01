@@ -65,7 +65,7 @@ type ModifyOrderMessage = unit {
     volume: uint32;
     side: uint8 &convert=Side($$);
     order_idgtc_indicator: uint8 &convert=OrderIdgtcIndicator($$);
-    reason_code: uint8;
+    modify_reason_code: uint8 &convert=ModifyReasonCode($$);
 };
 
 type DeleteOrderMessage = unit {
@@ -75,7 +75,7 @@ type DeleteOrderMessage = unit {
     order_id: uint32;
     side: uint8 &convert=Side($$);
     order_idgtc_indicator: uint8 &convert=OrderIdgtcIndicator($$);
-    reason_code: uint8;
+    delete_reason_code: uint8 &convert=DeleteReasonCode($$);
 };
 
 type ExecutionMessage = unit {
@@ -86,7 +86,7 @@ type ExecutionMessage = unit {
     price: uint32;
     volume: uint32;
     order_idgtc_indicator: uint8 &convert=OrderIdgtcIndicator($$);
-    reason_code: uint8;
+    execution_reason_code: uint8 &convert=ExecutionReasonCode($$);
     trade_id: uint32;
 };
 
@@ -97,8 +97,8 @@ type ImbalanceMessage = unit {
     symbol_seq_num: uint32;
     indicative_match_price: uint32;
     paired_qty: uint32;
-    total_imbalance_qty: uint32;
-    market_imbalance_qty: uint32;
+    total_imbalance_qty: int32;
+    market_imbalance_qty: int32;
     auction_time: uint16;
     auction_type: uint8 &convert=AuctionType($$);
     imbalance_side: bytes &size=1;
@@ -191,6 +191,26 @@ type TradeSession = enum {
     OkForMorningCoreAndLate = 7,
     OkForOvernightHours = 8,
     OkForOvernightMorningCoreAndLate = 15,
+};
+
+type ModifyReasonCode = enum {
+    ChangeLostPositionInBook = 5,
+    RoutedKeepPositionInBook = 6,
+    ModifyFillKeepPosition = 7,
+    Default = 0,
+};
+
+type DeleteReasonCode = enum {
+    UserCancel = 1,
+    ModifyTakenOffBookOrderIdMayAddAgain = 2,
+    DeleteFilled = 3,
+    Default = 0,
+};
+
+type ExecutionReasonCode = enum {
+    Default = 0,
+    Filled = 3,
+    PartialFillDidNotLosePosition = 7,
 };
 
 type AuctionType = enum {

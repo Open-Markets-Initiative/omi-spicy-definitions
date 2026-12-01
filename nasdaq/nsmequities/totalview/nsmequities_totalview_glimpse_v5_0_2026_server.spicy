@@ -93,16 +93,16 @@ type StockDirectoryMessage = unit {
     market_category: uint8 &convert=MarketCategory($$);
     financial_status_indicator: uint8 &convert=FinancialStatusIndicator($$);
     round_lot_size: uint32;
-    round_lots_only: bytes &size=1;
-    issue_classification: bytes &size=1;
+    round_lots_only: uint8 &convert=RoundLotsOnly($$);
+    issue_classification: uint8 &convert=IssueClassification($$);
     issue_sub_type: bytes &size=2;
     authenticity: uint8 &convert=Authenticity($$);
-    short_sale_threshold_indicator: bytes &size=1;
+    short_sale_threshold_indicator: uint8 &convert=ShortSaleThresholdIndicator($$);
     ipo_flag: uint8 &convert=IpoFlag($$);
-    luld_reference_price_tier: bytes &size=1;
-    etp_flag: bytes &size=1;
+    luld_reference_price_tier: uint8 &convert=LuldReferencePriceTier($$);
+    etp_flag: uint8 &convert=EtpFlag($$);
     etp_leverage_factor: uint32;
-    inverse_indicator: bytes &size=1;
+    inverse_indicator: uint8 &convert=InverseIndicator($$);
 };
 
 type StockTradingActionMessage = unit {
@@ -212,9 +212,39 @@ type FinancialStatusIndicator = enum {
     NotAvailable = 0x20,
 };
 
+type RoundLotsOnly = enum {
+    OnlyRoundLotsAccepted = 0x59,
+    OddAndMixedLotsAllowed = 0x4e,
+};
+
+type IssueClassification = enum {
+    AmericanDepositaryShare = 0x41,
+    Bond = 0x42,
+    CommonStock = 0x43,
+    DepositaryReceipt = 0x46,
+    Sec144A = 0x49,
+    LimitedPartnership = 0x4c,
+    Notes = 0x4e,
+    OrdinaryShare = 0x4f,
+    PreferredStock = 0x50,
+    OtherSecurities = 0x51,
+    Right = 0x52,
+    SharesOfBeneficialInterest = 0x53,
+    ConvertibleDebenture = 0x54,
+    Unit = 0x55,
+    UnitsBenifInt = 0x56,
+    Warrant = 0x57,
+};
+
 type Authenticity = enum {
     LiveProduction = 0x50,
     Test = 0x54,
+};
+
+type ShortSaleThresholdIndicator = enum {
+    Restricted = 0x59,
+    NotRestricted = 0x4e,
+    NotAvailable = 0x20,
 };
 
 type IpoFlag = enum {
@@ -222,6 +252,23 @@ type IpoFlag = enum {
     NotANewIpoSecurity = 0x4e,
     NonIpoNewListedSecurity = 0x5a,
     NotAvailable = 0x20,
+};
+
+type LuldReferencePriceTier = enum {
+    Tier1NmsStocksAndSelectEtPs = 0x31,
+    Tier2NmsStocks = 0x32,
+    NotAvailable = 0x20,
+};
+
+type EtpFlag = enum {
+    InstrumentIsAnEtp = 0x59,
+    InstrumentIsNotAnEtp = 0x4e,
+    NotAvailable = 0x20,
+};
+
+type InverseIndicator = enum {
+    EtpIsAnInverseEtp = 0x59,
+    EtpIsNotAnInverseEtp = 0x4e,
 };
 
 type TradingState = enum {

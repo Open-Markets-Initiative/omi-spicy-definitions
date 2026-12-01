@@ -8,21 +8,21 @@ import spicy;
 
 public type TxseequitiesFramingV10 = unit {
     udp_header: UdpHeader;
-    udp_sequenced_message: UdpSequencedMessage[self.udp_header.message_count];
+    udp_sequenced_message: UdpSequencedMessage[cast<uint64>(self.udp_header.message_count)];
 };
 
 type UdpHeader = unit {
-    session: uint64;
-    sequence: uint64;
-    message_count: uint16;
-    packet_type: uint8 &convert=PacketType($$);
+    session: int64;
+    sequence: int64;
+    message_count: int16;
+    packet_type: int8 &convert=PacketType($$);
 };
 
 type UdpSequencedMessage = unit {
-    message_length: uint16;
-    stream_id: uint8;
-    message_type: uint8;
-    payload: bytes &size=self.message_length - 2;
+    message_length: int16;
+    stream_id: int8;
+    message_type: int8;
+    payload: bytes &size=cast<uint64>(self.message_length - 2);
 };
 
 type PacketType = enum {

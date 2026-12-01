@@ -35,7 +35,7 @@ type UnsequencedDataPacket = unit {
 };
 
 type MessageHeader = unit {
-    version: uint8;
+    version: bytes &size=1;
     message_category: uint8;
 };
 
@@ -620,8 +620,30 @@ type ParticipantInputWarningMessage = unit {
     part_token: uint64;
     warning_code: uint16;
     symbol_long: bytes &size=11;
-    ol_attachmen_type: bytes &size=1;
+    ol_attachmen_type: uint8 &convert=OlAttachmenType($$);
     ol_attachment_count: uint16;
+    short_form_return_price_level_attachment: ShortFormReturnPriceLevelAttachment[self.ol_attachment_count];
+    long_form_return_price_level_attachment: LongFormReturnPriceLevelAttachment[self.ol_attachment_count];
+    adf_mpid_return_price_level_attachment: AdfMpidReturnPriceLevelAttachment[self.ol_attachment_count];
+};
+
+type ShortFormReturnPriceLevelAttachment = unit {
+    ol_side: uint8 &convert=OlSide($$);
+    ol_price_short: uint16;
+    ol_size: uint16;
+};
+
+type LongFormReturnPriceLevelAttachment = unit {
+    ol_side: uint8 &convert=OlSide($$);
+    ol_price_long: uint64;
+    ol_size: uint16;
+};
+
+type AdfMpidReturnPriceLevelAttachment = unit {
+    ol_side: uint8 &convert=OlSide($$);
+    ol_price_long: uint64;
+    ol_size: uint16;
+    mpid: bytes &size=4;
 };
 
 type ReturnControlMessagesMessage = unit {
@@ -797,6 +819,17 @@ type RejectCode = enum {
 type SyntaxViolation = enum {
     SyntaxViolationPortWillDisconnect = 0x59,
     NoSyntaxViolation = 0x4e,
+};
+
+type OlAttachmenType = enum {
+    ShortFormOddLotPriceLevelsAttached = 0x32,
+    LongFormOddLotPriceLevelsAttached = 0x33,
+    AdfMpidOddLotPriceLevelsAttached = 0x35,
+};
+
+type OlSide = enum {
+    RepresentsAnUpdateForTheBidSide = 0x42,
+    RepresentsAnUpdateForTheAskSide = 0x41,
 };
 
 type SipState = enum {

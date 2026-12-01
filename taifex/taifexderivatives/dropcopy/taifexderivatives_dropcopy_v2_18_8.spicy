@@ -1,0 +1,785 @@
+# License: MIT No Attribution
+
+module TaifexTaifexderivativesDropcopyTmpV2188;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Big;
+
+public type TaifexderivativesDropcopyV2188 = unit {
+    hdr: Hdr;
+    switch ( self.hdr.message_type ) {
+        MessageType::WakeUpCallMessage -> wake_up_call_message: WakeUpCallMessage;
+        MessageType::WakeUpCallConfirmedMessage -> wake_up_call_confirmed_message: WakeUpCallConfirmedMessage;
+        MessageType::LogonNoticeMessage -> logon_notice_message: LogonNoticeMessage;
+        MessageType::FinalSequentialNumberNotificationForGroupMessage -> final_sequential_number_notification_for_group_message: FinalSequentialNumberNotificationForGroupMessage;
+        MessageType::RequestLogonMessage -> request_logon_message: RequestLogonMessage;
+        MessageType::ActivateApplicationSystemMessage -> activate_application_system_message: ActivateApplicationSystemMessage;
+        MessageType::ActivateApplicationSystemConfirmedMessage -> activate_application_system_confirmed_message: ActivateApplicationSystemConfirmedMessage;
+        MessageType::LogoutConfirmedMessage -> logout_confirmed_message: LogoutConfirmedMessage;
+        MessageType::ConfirmConnectionMessage -> confirm_connection_message: ConfirmConnectionMessage;
+        MessageType::ConnectionConfirmedMessage -> connection_confirmed_message: ConnectionConfirmedMessage;
+        MessageType::OrderStatusReportMessage -> order_status_report_message: OrderStatusReportMessage;
+        MessageType::OrderStatusReportLongFormatMessage -> order_status_report_long_format_message: OrderStatusReportLongFormatMessage;
+        MessageType::ErrorReportMessage -> error_report_message: ErrorReportMessage;
+        MessageType::FlexOrderStatusReportMessage -> flex_order_status_report_message: FlexOrderStatusReportMessage;
+        MessageType::FlexErrorReportMessage -> flex_error_report_message: FlexErrorReportMessage;
+        MessageType::DropCopyInitiateOperationMessage -> drop_copy_initiate_operation_message: DropCopyInitiateOperationMessage;
+        MessageType::DropCopyInitiateOperationConfirmedMessage -> drop_copy_initiate_operation_confirmed_message: DropCopyInitiateOperationConfirmedMessage;
+        MessageType::FlexDropCopyInitiateOperationMessage -> flex_drop_copy_initiate_operation_message: FlexDropCopyInitiateOperationMessage;
+        MessageType::FlexDropCopyInitiateOperationConfirmedMessage -> flex_drop_copy_initiate_operation_confirmed_message: FlexDropCopyInitiateOperationConfirmedMessage;
+        * -> unknown: bytes &eod;
+    };
+    message_tail: MessageTail;
+};
+
+type Hdr = unit {
+    msg_length: uint16;
+    msg_seq_num: uint32;
+    header_time: HeaderTime;
+    message_type: uint8 &convert=MessageType($$);
+    fcm_id: uint16;
+    session_id: uint16;
+};
+
+type HeaderTime = unit {
+    header_epoch_s: int32 &convert=time($$);
+    header_ms: uint16 &convert=interval($$ / 1000.0);
+};
+
+type WakeUpCallMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+    start_in_bound_num: uint32;
+};
+
+type WakeUpCallConfirmedMessage = unit {
+    version: uint8 &convert=Version($$);
+};
+
+type LogonNoticeMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+    append_no: uint16;
+    end_out_bound_num: uint32;
+    system_type: uint8 &convert=SystemType($$);
+    encrypt_method: uint8 &convert=EncryptMethod($$);
+};
+
+type FinalSequentialNumberNotificationForGroupMessage = unit {
+    sub_hdr: SubHdr;
+    wide_status_code: uint16 &convert=WideStatusCode($$);
+    part_id: uint8 &convert=PartId($$);
+    end_out_bound_num: uint32;
+    : skip bytes &size=8;   # padding
+};
+
+type SubHdr = unit {
+    msg_type_ext: uint8 &convert=MsgTypeExt($$);
+    preserve: uint8;
+    msg_time_ns: uint32 &convert=interval_ns($$);
+};
+
+type RequestLogonMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+    append_no: uint16;
+    fcm_id: uint16;
+    session_id: uint16;
+    system_type: uint8 &convert=SystemType($$);
+    ap_code: uint8 &convert=ApCode($$);
+    key_value: uint8;
+    request_start_seq: uint32;
+    cancel_order_sec: uint8;
+};
+
+type ActivateApplicationSystemMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+    heart_bt_int: uint8;
+    max_flow_ctrl_cnt: uint16;
+};
+
+type ActivateApplicationSystemConfirmedMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+};
+
+type LogoutConfirmedMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+};
+
+type ConfirmConnectionMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+};
+
+type ConnectionConfirmedMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+};
+
+type OrderStatusReportMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+    exec_type: uint8 &convert=ExecType($$);
+    cm_id: uint16;
+    fcm_id: uint16;
+    order_no: bytes &size=5;
+    ord_id: uint32;
+    user_define: bytes &size=8;
+    symbol_type: uint8 &convert=SymbolType($$);
+    switch ( self.symbol_type ) {
+        SymbolType::NumericProductId -> symbol_num: SymbolNum;
+        SymbolType::TextProductId -> symbol_text: SymbolText;
+        * -> unknown: bytes &eod;
+    };
+    price: int32;
+    qty: uint16;
+    investor_acno: uint32;
+    investor_flag: bytes &size=1;
+    side: uint8 &convert=Side($$);
+    ord_type: uint8 &convert=OrdType($$);
+    time_in_force: uint8 &convert=TimeInForce($$);
+    position_effect: uint8 &convert=PositionEffect($$);
+    last_px: int32;
+    last_qty: uint16;
+    px_subtotal: int64;
+    cum_qty: uint16;
+    leaves_qty: uint16;
+    before_qty: uint16;
+    both_leg_sides: uint8 &convert=BothLegSides($$);
+    both_leg_pxs: int32;
+    both_leg_qtys: uint16;
+    org_trans_time_msg_time: OrgTransTimeMsgTime;
+    transact_time_msg_time: TransactTimeMsgTime;
+    target_id: uint8 &convert=TargetId($$);
+    uniq_id: uint32;
+    rpt_seq: uint32;
+    protocol_type: uint8 &convert=ProtocolType($$);
+};
+
+type SymbolNum = unit {
+    pseq_1: uint16;
+    pseq_2: uint16;
+    both_leg_sides: uint8 &convert=BothLegSides($$);
+    comb_op: uint8 &convert=CombOp($$);
+    : skip bytes &size=13;   # padding
+};
+
+type SymbolText = unit {
+    symbol: bytes &size=20;
+};
+
+type OrgTransTimeMsgTime = unit {
+    msg_time_epoch_s: int32 &convert=time($$);
+    ms: uint16 &convert=interval($$ / 1000.0);
+};
+
+type TransactTimeMsgTime = unit {
+    msg_time_epoch_s: int32 &convert=time($$);
+    ms: uint16 &convert=interval($$ / 1000.0);
+};
+
+type OrderStatusReportLongFormatMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+    exec_type: uint8 &convert=ExecType($$);
+    cm_id: uint16;
+    fcm_id: uint16;
+    order_no: bytes &size=5;
+    ord_id: uint32;
+    user_define: bytes &size=8;
+    symbol_type: uint8 &convert=SymbolType($$);
+    switch ( self.symbol_type ) {
+        SymbolType::NumericProductIdLongFormat -> long_symbol_num: LongSymbolNum;
+        SymbolType::TextProductIdLongFormat -> long_symbol_text: LongSymbolText;
+        * -> unknown: bytes &eod;
+    };
+    price: int32;
+    qty: uint16;
+    investor_acno: uint32;
+    investor_flag: bytes &size=1;
+    side: uint8 &convert=Side($$);
+    ord_type: uint8 &convert=OrdType($$);
+    time_in_force: uint8 &convert=TimeInForce($$);
+    position_effect: uint8 &convert=PositionEffect($$);
+    last_px: int32;
+    last_qty: uint16;
+    px_subtotal: int64;
+    cum_qty: uint16;
+    leaves_qty: uint16;
+    before_qty: uint16;
+    both_leg_sides: uint8 &convert=BothLegSides($$);
+    both_leg_pxs: int32;
+    both_leg_qtys: uint16;
+    org_trans_time_msg_time: OrgTransTimeMsgTime;
+    transact_time_msg_time: TransactTimeMsgTime;
+    target_id: uint8 &convert=TargetId($$);
+    uniq_id: uint32;
+    rpt_seq: uint32;
+    protocol_type: uint8 &convert=ProtocolType($$);
+};
+
+type LongSymbolNum = unit {
+    pseq_1: uint16;
+    pseq_2: uint16;
+    both_leg_sides: uint8 &convert=BothLegSides($$);
+    comb_op: uint8 &convert=CombOp($$);
+    : skip bytes &size=33;   # padding
+};
+
+type LongSymbolText = unit {
+    long_symbol: bytes &size=40;
+};
+
+type ErrorReportMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+    exec_type: uint8 &convert=ExecType($$);
+    fcm_id: uint16;
+    order_no: bytes &size=5;
+    ord_id: uint32;
+    user_define: bytes &size=8;
+    rpt_seq: uint32;
+    side: uint8 &convert=Side($$);
+};
+
+type FlexOrderStatusReportMessage = unit {
+    sub_hdr: SubHdr;
+    part_id: uint8 &convert=PartId($$);
+    no_leg: uint8;
+    wide_status_code: uint16 &convert=WideStatusCode($$);
+    exec_type: uint8 &convert=ExecType($$);
+    cm_id: uint16;
+    fcm_id: uint16;
+    order_no: bytes &size=5;
+    ord_id: uint32;
+    user_define: bytes &size=8;
+    switch ( self.sub_hdr.msg_type_ext ) {
+        MsgTypeExt::SingleLegOrderWithANumericProductSerialNumber -> symbol_num_x: SymbolNumX;
+        MsgTypeExt::SingleLegOrderWithATextualProductSymbol -> symbol_txt_x: SymbolTxtX;
+        MsgTypeExt::MultiLegOrderWithANumericProductSerialNumber -> multi_leg_report_num: MultiLegReportNum(self.no_leg);
+        MsgTypeExt::MultiLegOrderWithATextualProductSymbol -> multi_leg_report_txt: MultiLegReportTxt(self.no_leg);
+        * -> unknown: bytes &eod;
+    };
+    price: int32;
+    qty: uint16;
+    investor_acno: uint32;
+    investor_flag: bytes &size=1;
+    side: uint8 &convert=Side($$);
+    ord_type: uint8 &convert=OrdType($$);
+    time_in_force: uint8 &convert=TimeInForce($$);
+    position_effect: uint8 &convert=PositionEffect($$);
+    last_px: int32;
+    last_qty: uint16;
+    px_subtotal: int64;
+    cum_qty: uint16;
+    leaves_qty: uint16;
+    before_qty: uint16;
+    org_trans_time_msg_time_x: OrgTransTimeMsgTimeX;
+    transact_time_msg_time_x: TransactTimeMsgTimeX;
+    target_id: uint8 &convert=TargetId($$);
+    uniq_id: uint32;
+    rpt_seq: uint32;
+    rpt_session_id: uint16;
+    rpt_session_seq: uint32;
+    : skip bytes &size=12;   # padding
+};
+
+type SymbolNumX = unit {
+    pseq: uint32;
+};
+
+type SymbolTxtX = unit {
+    prod_id: bytes &size=20;
+};
+
+type MultiLegReportNum = unit(no_leg: uint8) {
+    comb_op: uint8 &convert=CombOp($$);
+    leg_report_num: LegReportNum[no_leg];
+};
+
+type LegReportNum = unit {
+    leg_sym_symbol_num_x: LegSymSymbolNumX;
+    leg_side: uint8 &convert=LegSide($$);
+    leg_px: int32;
+    leg_qty: uint16;
+};
+
+type LegSymSymbolNumX = unit {
+    pseq: uint32;
+};
+
+type MultiLegReportTxt = unit(no_leg: uint8) {
+    comb_op: uint8 &convert=CombOp($$);
+    leg_report_txt: LegReportTxt[no_leg];
+};
+
+type LegReportTxt = unit {
+    leg_sym_symbol_txt_x: LegSymSymbolTxtX;
+    leg_side: uint8 &convert=LegSide($$);
+    leg_px: int32;
+    leg_qty: uint16;
+};
+
+type LegSymSymbolTxtX = unit {
+    prod_id: bytes &size=20;
+};
+
+type OrgTransTimeMsgTimeX = unit {
+    msg_time_x_epoch_s: uint32 &convert=time($$);
+    nanosecond: uint32 &convert=interval_ns($$);
+};
+
+type TransactTimeMsgTimeX = unit {
+    msg_time_x_epoch_s: uint32 &convert=time($$);
+    nanosecond: uint32 &convert=interval_ns($$);
+};
+
+type FlexErrorReportMessage = unit {
+    sub_hdr: SubHdr;
+    part_id: uint8 &convert=PartId($$);
+    ori_message_type: uint8;
+    wide_status_code: uint16 &convert=WideStatusCode($$);
+    exec_type: uint8 &convert=ExecType($$);
+    fcm_id: uint16;
+    order_no: bytes &size=5;
+    ord_id: uint32;
+    user_define: bytes &size=8;
+    rpt_seq: uint32;
+    side: uint8 &convert=Side($$);
+    : skip bytes &size=12;   # padding
+};
+
+type DropCopyInitiateOperationMessage = unit {
+    fcm_id: uint16;
+    target_id: uint8 &convert=TargetId($$);
+    req_cm_seq: uint32;
+};
+
+type DropCopyInitiateOperationConfirmedMessage = unit {
+    status_code: uint8 &convert=StatusCode($$);
+    fcm_id: uint16;
+    target_id: uint8 &convert=TargetId($$);
+    req_cm_seq: uint32;
+};
+
+type FlexDropCopyInitiateOperationMessage = unit {
+    sub_hdr: SubHdr;
+    part_id: uint8 &convert=PartId($$);
+    fcm_id: uint16;
+    target_id: uint8 &convert=TargetId($$);
+    req_cm_seq: uint32;
+};
+
+type FlexDropCopyInitiateOperationConfirmedMessage = unit {
+    sub_hdr: SubHdr;
+    part_id: uint8 &convert=PartId($$);
+    wide_status_code: uint16 &convert=WideStatusCode($$);
+    fcm_id: uint16;
+    target_id: uint8 &convert=TargetId($$);
+    req_cm_seq: uint32;
+    : skip bytes &size=16;   # padding
+};
+
+type MessageTail = unit {
+    check_sum: uint8;
+};
+
+type MessageType = enum {
+    WakeUpCallMessage = 10,
+    WakeUpCallConfirmedMessage = 20,
+    LogonNoticeMessage = 30,
+    FinalSequentialNumberNotificationForGroupMessage = 230,
+    RequestLogonMessage = 40,
+    ActivateApplicationSystemMessage = 50,
+    ActivateApplicationSystemConfirmedMessage = 60,
+    LogoutMessage = 70,
+    LogoutConfirmedMessage = 80,
+    ConfirmConnectionMessage = 104,
+    ConnectionConfirmedMessage = 105,
+    OrderStatusReportMessage = 102,
+    OrderStatusReportLongFormatMessage = 132,
+    ErrorReportMessage = 103,
+    FlexOrderStatusReportMessage = 202,
+    FlexErrorReportMessage = 203,
+    DropCopyInitiateOperationMessage = 115,
+    DropCopyInitiateOperationConfirmedMessage = 116,
+    FlexDropCopyInitiateOperationMessage = 215,
+    FlexDropCopyInitiateOperationConfirmedMessage = 216,
+};
+
+type StatusCode = enum {
+    Succeed = 0,
+    TradingTimeOver = 1,
+    OrderAcceptanceNotYetStartedOrTradingHalt = 2,
+    PriceQuoteNotYetAccepted = 3,
+    InProcessingNoOrderAcceptedForTheTimeBeing = 4,
+    NoSuchOrderNo = 5,
+    OrderOrQuoteFilled = 6,
+    OrderOrQuoteCancelled = 7,
+    StopOrder = 8,
+    OrderLimit = 9,
+    OrderNotInTheBook = 10,
+    ExecTypeError = 11,
+    BrokerIdError = 12,
+    BranchNoError = 13,
+    InvestorAccountError = 14,
+    InvestorIdCodeError = 15,
+    RejectDeleteOrModifyOrderDuringNonCancelPeriod = 16,
+    DuplicateOrderNoOrQuoteNo = 17,
+    OrderNoOrQuoteNoError = 18,
+    TheSameSideOrderNotExist = 19,
+    ProductIdError = 20,
+    ExceedingRisefallLimit = 21,
+    OrderQuantityError = 22,
+    PriceInquiryNotAcceptedYetOrPriceIsAtRisefallLimitPriceInquiryNotAccepted = 23,
+    BuySellError = 24,
+    OrdTypeError = 25,
+    OrderTypeAndPriceNotMatched = 26,
+    TimeInForceError = 27,
+    PositionEffectError = 28,
+    PriceAndTickSizeNotMatched = 29,
+    ProductExpired = 30,
+    BrokerIdProductGroupAndMarketMakersAccountNoInconsistent = 31,
+    DecreaseSuccessfulButRequestedMoreThanTheDecreasableUnfilledPart = 32,
+    QuotedBidaskPriceMayNotExceedTheSpreadLimitOfTheProduct = 33,
+    BidPriceExceedingAskPrice = 34,
+    RemainingQuantityOfTheUnmodifiedSideIsZero = 35,
+    TheUnfilledPartOfTheOneWayQuoteIsLessThanTheMinimumQuantityLimit = 36,
+    PriceInquiryAlreadyPresent = 37,
+    MarketOrderandMwpDoesNotAcceptRod = 38,
+    DecreaseQuantityError = 39,
+    PriceErrorSingleSideQuoteOrderModification = 40,
+    SettlementMonthError = 41,
+    StrikePriceError = 42,
+    ClearingMemberIdError = 43,
+    OrderSourceError = 44,
+    InfoSourceError = 45,
+    DisableKillSwitchOperationError = 46,
+    LeavesQuantityRejectedAtTheDynamicPriceBandingLimit = 47,
+    DynamicPriceBandingLimitPriceDisclosure = 48,
+    FokNotFilledAndDeletedBySystem = 51,
+    IocIsPartiallyFilled = 52,
+    IocNotFilledAndDeletedBySystem = 53,
+    DeleteTheOrderBecauseOfCod = 54,
+    BuysellCodeOfCanceldecreaseOrderNotMatchingOriginalOrder = 61,
+    ProductIdOfCanceldecreaseOrderNotMatchingOriginalOrder = 62,
+    ModifyPriceOfIocOrderNotAllowed = 63,
+    OrderPartiallyTradedModifyToMarketFokOrderOrMwpFokOrderIsNotAllowed = 64,
+    KillSwitchInOperationTheOrderExecutionTypeIsNotAllowed = 65,
+    NoSuchContract = 77,
+    OrderOfThisContractIsRestrictedForThisAccountCode = 78,
+    OrderDeletedDueToTradingSuspensionOrOrderAcceptanceBeforeCollectiveBidding = 79,
+    FcmIsNotYetApprovedToTradeThisProductOrExecuteTheFunction = 80,
+    TooManyErrors = 89,
+    MessageTimeOut = 91,
+    MessageLengthError = 92,
+    MessageFormatError = 93,
+    MajorError = 99,
+    IllegalFileCode = 110,
+    WrongFileRequestRange = 113,
+    FileIsNotReady = 114,
+    FileIsReadyButEmpty = 117,
+    FileNotFoundForBroker = 120,
+    IllegalTimeToGetFile = 121,
+    FcmUniqueIdOrSerialNoDuplicate = 150,
+    ProductCanNotBlockTrade = 151,
+    BlockTradeOrderQuantityError = 152,
+    InvalidProdCountInCombineProductBlockTrade = 153,
+    ProdCountIsNotMatchWithTheNumberOfLegsInABlockTradeOrder = 154,
+    InvalidFcmUniqueIdOrSerialNo = 155,
+    BlockTradeIdDuplicate = 156,
+    InvalidBlockTradeId = 157,
+    InvalidParticipantFcmCount = 158,
+    ParticipantFcmCountIsNotConsistentWithParticipantFcmIdList = 159,
+    ParticipantFcmIdError = 160,
+    InvalidProdCountOfB21Xb21 = 161,
+    BlockTradeIdDoesNotExist = 162,
+    NegotiatedBlockTradeSuccess = 163,
+    NegotiatedBlockTradeFail = 164,
+    NegotiatedBlockTradeCalcelled = 165,
+    NegotiatedBlockTradeWaitFcmToComfirmOrder = 166,
+    FcmIdNotMatchingRepresentFcm = 167,
+    SymbolTypeError = 168,
+    InvalidOrderCountOfNegotiatedBlockTradeConfirmInput = 169,
+    NumberOfOrdersInB31Xb31IsNotConsistentWithOrderCountField = 170,
+    NegotiatedBlockTradeIsNotInTheStatusOfWaitingForConfirmInput = 171,
+    InvestorAcnoDuplicateInNegotiatedBlockTradeConfirmInput = 172,
+    NegotiatedBlockTradeTimedOut = 175,
+    TheConfirmInputDataIsNotConsistentWithB21Xb21RegisteredData = 176,
+    NegotiatedBlockTradeBeyondThePositionLimit = 177,
+    IllegalSourceId = 186,
+    SignificantSystemTimeError = 200,
+    AppendNoError = 201,
+    FcmIdError = 202,
+    ApCodeError = 203,
+    KeyValueError = 204,
+    SessionIdError = 205,
+    SystemTypeError = 206,
+    MsgSeqNumError = 207,
+    TargetIdError = 208,
+    FlowGroupNoError = 209,
+    SubscriptionRequestTypeError = 210,
+    MsgTypeExtError = 220,
+    PartIdError = 221,
+    SessionExceedsTheFlowLimit = 240,
+    SessionExceedsFlowLimitContinuouslyAndIsLocked = 241,
+    OrderOlderThanCancelOrderSecAndRejected = 242,
+    SessionReach80OfTheFlowLimit = 248,
+    SessionReach90OfTheFlowLimit = 249,
+    OrderOlderThanTwoSeconds = 250,
+};
+
+type Version = enum {
+    RegularTrading = 0,
+    RegularTradingAndFlexTrading = 1,
+};
+
+type SystemType = enum {
+    OptionsRegularMarketHours = 10,
+    FuturesRegularMarketHours = 20,
+    OptionsAfterMarketHours = 11,
+    FuturesAfterMarketHours = 21,
+};
+
+type EncryptMethod = enum {
+    Unencrypted = 0,
+};
+
+type MsgTypeExt = enum {
+    SameProductAsTheOriginalOrderInput = 0,
+    SingleLegOrderWithANumericProductSerialNumber = 1,
+    SingleLegOrderWithATextualProductSymbol = 2,
+    MultiLegOrderWithANumericProductSerialNumber = 3,
+    MultiLegOrderWithATextualProductSymbol = 4,
+    UnexpectedErrorRecord = 255,
+};
+
+type WideStatusCode = enum {
+    Succeed = 0,
+    TradingTimeOver = 1,
+    OrderAcceptanceNotYetStartedOrTradingHalt = 2,
+    PriceQuoteNotYetAccepted = 3,
+    InProcessingNoOrderAcceptedForTheTimeBeing = 4,
+    NoSuchOrderNo = 5,
+    OrderOrQuoteFilled = 6,
+    OrderOrQuoteCancelled = 7,
+    StopOrder = 8,
+    OrderLimit = 9,
+    OrderNotInTheBook = 10,
+    ExecTypeError = 11,
+    BrokerIdError = 12,
+    BranchNoError = 13,
+    InvestorAccountError = 14,
+    InvestorIdCodeError = 15,
+    RejectDeleteOrModifyOrderDuringNonCancelPeriod = 16,
+    DuplicateOrderNoOrQuoteNo = 17,
+    OrderNoOrQuoteNoError = 18,
+    TheSameSideOrderNotExist = 19,
+    ProductIdError = 20,
+    ExceedingRisefallLimit = 21,
+    OrderQuantityError = 22,
+    PriceInquiryNotAcceptedYetOrPriceIsAtRisefallLimitPriceInquiryNotAccepted = 23,
+    BuySellError = 24,
+    OrdTypeError = 25,
+    OrderTypeAndPriceNotMatched = 26,
+    TimeInForceError = 27,
+    PositionEffectError = 28,
+    PriceAndTickSizeNotMatched = 29,
+    ProductExpired = 30,
+    BrokerIdProductGroupAndMarketMakersAccountNoInconsistent = 31,
+    DecreaseSuccessfulButRequestedMoreThanTheDecreasableUnfilledPart = 32,
+    QuotedBidaskPriceMayNotExceedTheSpreadLimitOfTheProduct = 33,
+    BidPriceExceedingAskPrice = 34,
+    RemainingQuantityOfTheUnmodifiedSideIsZero = 35,
+    TheUnfilledPartOfTheOneWayQuoteIsLessThanTheMinimumQuantityLimit = 36,
+    PriceInquiryAlreadyPresent = 37,
+    MarketOrderandMwpDoesNotAcceptRod = 38,
+    DecreaseQuantityError = 39,
+    PriceErrorSingleSideQuoteOrderModification = 40,
+    SettlementMonthError = 41,
+    StrikePriceError = 42,
+    ClearingMemberIdError = 43,
+    OrderSourceError = 44,
+    InfoSourceError = 45,
+    DisableKillSwitchOperationError = 46,
+    LeavesQuantityRejectedAtTheDynamicPriceBandingLimit = 47,
+    DynamicPriceBandingLimitPriceDisclosure = 48,
+    FokNotFilledAndDeletedBySystem = 51,
+    IocIsPartiallyFilled = 52,
+    IocNotFilledAndDeletedBySystem = 53,
+    DeleteTheOrderBecauseOfCod = 54,
+    BuysellCodeOfCanceldecreaseOrderNotMatchingOriginalOrder = 61,
+    ProductIdOfCanceldecreaseOrderNotMatchingOriginalOrder = 62,
+    ModifyPriceOfIocOrderNotAllowed = 63,
+    OrderPartiallyTradedModifyToMarketFokOrderOrMwpFokOrderIsNotAllowed = 64,
+    KillSwitchInOperationTheOrderExecutionTypeIsNotAllowed = 65,
+    NoSuchContract = 77,
+    OrderOfThisContractIsRestrictedForThisAccountCode = 78,
+    OrderDeletedDueToTradingSuspensionOrOrderAcceptanceBeforeCollectiveBidding = 79,
+    FcmIsNotYetApprovedToTradeThisProductOrExecuteTheFunction = 80,
+    TooManyErrors = 89,
+    MessageTimeOut = 91,
+    MessageLengthError = 92,
+    MessageFormatError = 93,
+    MajorError = 99,
+    IllegalFileCode = 110,
+    WrongFileRequestRange = 113,
+    FileIsNotReady = 114,
+    FileIsReadyButEmpty = 117,
+    FileNotFoundForBroker = 120,
+    IllegalTimeToGetFile = 121,
+    FcmUniqueIdOrSerialNoDuplicate = 150,
+    ProductCanNotBlockTrade = 151,
+    BlockTradeOrderQuantityError = 152,
+    InvalidProdCountInCombineProductBlockTrade = 153,
+    ProdCountIsNotMatchWithTheNumberOfLegsInABlockTradeOrder = 154,
+    InvalidFcmUniqueIdOrSerialNo = 155,
+    BlockTradeIdDuplicate = 156,
+    InvalidBlockTradeId = 157,
+    InvalidParticipantFcmCount = 158,
+    ParticipantFcmCountIsNotConsistentWithParticipantFcmIdList = 159,
+    ParticipantFcmIdError = 160,
+    InvalidProdCountOfB21Xb21 = 161,
+    BlockTradeIdDoesNotExist = 162,
+    NegotiatedBlockTradeSuccess = 163,
+    NegotiatedBlockTradeFail = 164,
+    NegotiatedBlockTradeCalcelled = 165,
+    NegotiatedBlockTradeWaitFcmToComfirmOrder = 166,
+    FcmIdNotMatchingRepresentFcm = 167,
+    SymbolTypeError = 168,
+    InvalidOrderCountOfNegotiatedBlockTradeConfirmInput = 169,
+    NumberOfOrdersInB31Xb31IsNotConsistentWithOrderCountField = 170,
+    NegotiatedBlockTradeIsNotInTheStatusOfWaitingForConfirmInput = 171,
+    InvestorAcnoDuplicateInNegotiatedBlockTradeConfirmInput = 172,
+    NegotiatedBlockTradeTimedOut = 175,
+    TheConfirmInputDataIsNotConsistentWithB21Xb21RegisteredData = 176,
+    NegotiatedBlockTradeBeyondThePositionLimit = 177,
+    IllegalSourceId = 186,
+    SignificantSystemTimeError = 200,
+    AppendNoError = 201,
+    FcmIdError = 202,
+    ApCodeError = 203,
+    KeyValueError = 204,
+    SessionIdError = 205,
+    SystemTypeError = 206,
+    MsgSeqNumError = 207,
+    TargetIdError = 208,
+    FlowGroupNoError = 209,
+    SubscriptionRequestTypeError = 210,
+    MsgTypeExtError = 220,
+    PartIdError = 221,
+    SessionExceedsTheFlowLimit = 240,
+    SessionExceedsFlowLimitContinuouslyAndIsLocked = 241,
+    OrderOlderThanCancelOrderSecAndRejected = 242,
+    SessionReach80OfTheFlowLimit = 248,
+    SessionReach90OfTheFlowLimit = 249,
+    OrderOlderThanTwoSeconds = 250,
+    TheFlexContractHasBeenResubmitted = 300,
+    OpenInterestForTodayUndetermined = 301,
+    TheFlexContractIsListedForTrading = 302,
+    IncorrectExpirationDateForTheFlexContract = 303,
+    DuplicateUniqueIdOfASecurityDefinitionRequestForTheFlexContract = 304,
+    ExceedingTheFlexContractLimit = 305,
+    NoRecordOfSuccessfulFlexContractApplicationWasFound = 306,
+    NonFlexibleContractApplicationPeriod = 310,
+    TheProprietaryTradingAccountHasNotBeenApprovedToApplyForFlexContracts = 311,
+    TheFcmAccountHasNotBeenApprovedToApplyForFlexContracts = 312,
+    IncorrectCoverageRangeForTheFlexContract = 313,
+    InvalidStrikePriceForTheFlexContract = 314,
+    InvalidSecurityRequestTypeForTheFlexContract = 315,
+    InvalidApplicationTypeForTheFlexContract = 316,
+    InvalidTypeForTheFlexContract = 317,
+    ExpiryTypeError = 318,
+    CallPutCodeError = 319,
+};
+
+type PartId = enum {
+    FlexOptionsRegularMarketHours = 102,
+    FlexFuturesRegularMarketHours = 202,
+};
+
+type ApCode = enum {
+    FcmOrderTransaction = 4,
+    FcmCondensedVersionOrderTransaction = 6,
+    TmpdcSession = 7,
+    ClearingMemberOrderTransactionReport = 8,
+};
+
+type ExecType = enum {
+    New = 0x30,
+    Cancel = 0x34,
+    Decrease = 0x35,
+    NewAndExecutionReport = 0x36,
+    ExecutionReport = 0x46,
+    Query = 0x49,
+    ModifyPriceReplyingToTheModifyingLine = 0x4d,
+    ModifyPriceReplyingToTheOriginalLine = 0x6d,
+};
+
+type SymbolType = enum {
+    NumericProductId = 1,
+    TextProductId = 2,
+    NumericProductIdLongFormat = 3,
+    TextProductIdLongFormat = 4,
+};
+
+type BothLegSides = enum {
+    SingleOrder = 0,
+    Buy = 1,
+    Sell = 2,
+};
+
+type CombOp = enum {
+    SingleOrder = 0,
+    PriceSpread = 1,
+    TimeSpread = 2,
+    Straddle = 3,
+    Strangle = 4,
+    ConversionAndReversals = 5,
+};
+
+type Side = enum {
+    Buy = 1,
+    Sell = 2,
+};
+
+type OrdType = enum {
+    Market = 1,
+    Limit = 2,
+    MarketWithProtection = 3,
+};
+
+type TimeInForce = enum {
+    Rod = 0,
+    Ioc = 3,
+    Fok = 4,
+    AutomaticallyCancelledAfterAPeriodOfTime = 8,
+};
+
+type PositionEffect = enum {
+    Open = 0x4f,
+    Close = 0x43,
+    Daytrade = 0x44,
+    OpenAndSpecifiedPositionOffsets = 0x41,
+    OffsetByFcm = 0x37,
+    MarketMakerQuote = 0x39,
+};
+
+type TargetId = enum {
+    ExecutionReportIncludingHeadOfficeAndBranchOfficesInR02Format = 3,
+    Fcm = 4,
+    DropCopyInR02Format = 7,
+    ClearingMemberOrderAndExecutionInR02Format = 8,
+    ClearingMemberExecutionInR02Format = 9,
+    ExecutionReportIncludingHeadOfficeAndBranchOfficesInR32Format = 13,
+    DropCopyInR32Format = 17,
+    ClearingMemberOrderAndExecutionInR32Format = 18,
+    ClearingMemberExecutionInR32Format = 19,
+    ExecutionReportIncludingHeadOfficeAndBranchOfficesInR06Format = 23,
+};
+
+type ProtocolType = enum {
+    Reserved = 0,
+    Tmp = 1,
+    Fix = 2,
+};
+
+type LegSide = enum {
+    SingleOrder = 0,
+    Buy = 1,
+    Sell = 2,
+};
+

@@ -21,10 +21,16 @@ type Message = unit {
     message_header: MessageHeader;
     switch ( self.message_header.message_type ) {
         MessageType::SystemEventMessage -> system_event_message: SystemEventMessage;
-        MessageType::StockDirectory -> stock_directory: StockDirectory;
-        MessageType::StockTradingAction -> stock_trading_action: StockTradingAction;
-        MessageType::RegShoShortSalePriceTestRestrictedIndicator -> reg_sho_short_sale_price_test_restricted_indicator: RegShoShortSalePriceTestRestrictedIndicator;
-        MessageType::QuotationMessage -> quotation_message: QuotationMessage;
+        MessageType::StockDirectoryMessage -> stock_directory_message: StockDirectoryMessage;
+        MessageType::StockTradingActionMessage -> stock_trading_action_message: StockTradingActionMessage;
+        MessageType::RegShoShortSalePriceTestRestrictedIndicatorMessage -> reg_sho_short_sale_price_test_restricted_indicator_message: RegShoShortSalePriceTestRestrictedIndicatorMessage;
+        MessageType::AddOrderMessage -> add_order_message: AddOrderMessage;
+        MessageType::OrderExecutedMessage -> order_executed_message: OrderExecutedMessage;
+        MessageType::OrderCancelMessage -> order_cancel_message: OrderCancelMessage;
+        MessageType::OrderDeleteMessage -> order_delete_message: OrderDeleteMessage;
+        MessageType::OrderReplaceMessage -> order_replace_message: OrderReplaceMessage;
+        MessageType::TradeCorrectionMessage -> trade_correction_message: TradeCorrectionMessage;
+        MessageType::TradeBreakMessage -> trade_break_message: TradeBreakMessage;
         * -> unknown: bytes &eod;
     };
 };
@@ -40,7 +46,7 @@ type SystemEventMessage = unit {
     event_code: uint8 &convert=EventCode($$);
 };
 
-type StockDirectory = unit {
+type StockDirectoryMessage = unit {
     stock_locate: uint16;
     timestamp: uint64 &convert=time_ns($$);
     stock: bytes &size=8;
@@ -49,40 +55,91 @@ type StockDirectory = unit {
     authenticity: uint8 &convert=Authenticity($$);
 };
 
-type StockTradingAction = unit {
+type StockTradingActionMessage = unit {
     stock_locate: uint16;
     timestamp: uint64 &convert=time_ns($$);
     stock: bytes &size=8;
     trading_state: uint8 &convert=TradingState($$);
 };
 
-type RegShoShortSalePriceTestRestrictedIndicator = unit {
+type RegShoShortSalePriceTestRestrictedIndicatorMessage = unit {
     stock_locate: uint16;
     timestamp: uint64 &convert=time_ns($$);
     stock: bytes &size=8;
     reg_sho_action: uint8 &convert=RegShoAction($$);
 };
 
-type QuotationMessage = unit {
+type AddOrderMessage = unit {
     stock_locate: uint16;
     timestamp: uint64 &convert=time_ns($$);
+    order_reference_number: uint64;
+    buy_sell_indicator: uint8 &convert=BuySellIndicator($$);
+    shares: uint32;
     stock: bytes &size=8;
-    best_bid_price: uint64;
-    best_bid_size: uint32;
-    best_offer_price: uint64;
-    best_offer_size: uint32;
+    price: uint64;
+};
+
+type OrderExecutedMessage = unit {
+    stock_locate: uint16;
+    timestamp: uint64 &convert=time_ns($$);
+    order_reference_number: uint64;
+    executed_shares: uint32;
+    match_number: uint64;
+};
+
+type OrderCancelMessage = unit {
+    stock_locate: uint16;
+    timestamp: uint64 &convert=time_ns($$);
+    order_reference_number: uint64;
+    cancelled_shares: uint32;
+};
+
+type OrderDeleteMessage = unit {
+    stock_locate: uint16;
+    timestamp: uint64 &convert=time_ns($$);
+    order_reference_number: uint64;
+};
+
+type OrderReplaceMessage = unit {
+    stock_locate: uint16;
+    timestamp: uint64 &convert=time_ns($$);
+    original_order_reference_number: uint64;
+    new_order_reference_number: uint64;
+    shares: uint32;
+    price: uint64;
+};
+
+type TradeCorrectionMessage = unit {
+    stock_locate: uint16;
+    timestamp: uint64 &convert=time_ns($$);
+    match_number: uint64;
+    new_match_number: uint64;
+    shares: uint32;
+    price: uint64;
+};
+
+type TradeBreakMessage = unit {
+    stock_locate: uint16;
+    timestamp: uint64 &convert=time_ns($$);
+    match_number: uint64;
 };
 
 type MessageType = enum {
     SystemEventMessage = 0x53,
-    StockDirectory = 0x52,
-    StockTradingAction = 0x48,
-    RegShoShortSalePriceTestRestrictedIndicator = 0x59,
-    QuotationMessage = 0x51,
+    StockDirectoryMessage = 0x52,
+    StockTradingActionMessage = 0x48,
+    RegShoShortSalePriceTestRestrictedIndicatorMessage = 0x59,
+    AddOrderMessage = 0x41,
+    OrderExecutedMessage = 0x45,
+    OrderCancelMessage = 0x58,
+    OrderDeleteMessage = 0x44,
+    OrderReplaceMessage = 0x55,
+    TradeCorrectionMessage = 0x43,
+    TradeBreakMessage = 0x42,
 };
 
 type EventCode = enum {
-    StartOfTransmissions = 0x4f,
+    StartOfTransmission = 0x4f,
     StartOfSystemHours = 0x53,
     StartOfMarketHours = 0x51,
     EndOfMarketHours = 0x4d,
@@ -96,7 +153,7 @@ type MarketCategory = enum {
     NyseArca = 0x50,
     Nasdaq = 0x51,
     InvestorsExchangeLlc = 0x56,
-    CboeBzx = 0x5a,
+    CboeBzxExchange = 0x5a,
     NotAvailable = 0x20,
 };
 
@@ -114,5 +171,10 @@ type RegShoAction = enum {
     NoPriceTestInPlace = 0x30,
     RegShoRestrictionInEffect = 0x31,
     RegShoRestrictionRemainsInEffect = 0x32,
+};
+
+type BuySellIndicator = enum {
+    Buy = 0x42,
+    Sell = 0x53,
 };
 

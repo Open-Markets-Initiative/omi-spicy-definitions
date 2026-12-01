@@ -1,0 +1,236 @@
+# License: MIT No Attribution
+
+module OtcmarketsLinkatsQuotereferencepriceLinkV413;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Big;
+
+public type LinkatsQuotereferencepriceV413 = unit {
+    packet_header: PacketHeader;
+    message_block: Message[self.packet_header.message_count];
+};
+
+type PacketHeader = unit {
+    packet_size: uint16;
+    seq_num: uint32;
+    packet_flag: bitfield(8) {
+        heartbeat: 0;
+        seq_num_reset: 1;
+        reserved_4: 2..5;
+        replay: 6;
+        test: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    message_count: uint8;
+    packet_milli: uint32 &convert=interval($$ / 1000.0);
+};
+
+type Message = unit {
+    message_header: MessageHeader;
+    switch ( self.message_header.message_type ) {
+        MessageType::StartOfSpinMessage -> start_of_spin_message: StartOfSpinMessage;
+        MessageType::EndOfSpinMessage -> end_of_spin_message: EndOfSpinMessage;
+        MessageType::MarketOpenMessage -> market_open_message: MarketOpenMessage;
+        MessageType::MarketCloseMessage -> market_close_message: MarketCloseMessage;
+        MessageType::SecurityMessage -> security_message: SecurityMessage;
+        MessageType::ReferencePriceMessage -> reference_price_message: ReferencePriceMessage;
+        MessageType::ReferencePriceUpdateMessage -> reference_price_update_message: ReferencePriceUpdateMessage;
+        MessageType::FractionalSecurityMessage -> fractional_security_message: FractionalSecurityMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type MessageHeader = unit {
+    message_size: uint16;
+    message_type: uint8 &convert=MessageType($$);
+};
+
+type StartOfSpinMessage = unit {
+    channel_seq_num: uint32;
+    spin_type: uint8 &convert=SpinType($$);
+    spin_start_time_milli: uint64 &convert=time($$ / 1000.0);
+    spin_last_seq_num: uint32;
+};
+
+type EndOfSpinMessage = unit {
+    channel_seq_num: uint32;
+    spin_type: uint8 &convert=SpinType($$);
+    spin_msg_ct: uint32;
+    spin_end_time_milli: uint64 &convert=time($$ / 1000.0);
+    spin_last_seq_num: uint32;
+};
+
+type MarketOpenMessage = unit {
+    channel_seq_num: uint32;
+    market_open: uint64 &convert=time($$ / 1000.0);
+    market_close: uint64 &convert=time($$ / 1000.0);
+};
+
+type MarketCloseMessage = unit {
+    channel_seq_num: uint32;
+    market_close_time_milli: uint64 &convert=time($$ / 1000.0);
+    market_msg_ct: uint32;
+};
+
+type SecurityMessage = unit {
+    channel_seq_num: uint32;
+    symbol: bytes &size=10;
+    last_update_milli: uint64 &convert=time($$ / 1000.0);
+    security_action: uint8 &convert=SecurityAction($$);
+    asset_class: uint8 &convert=AssetClass($$);
+    security_id: uint32;
+    security_flags: bitfield(8) {
+        proprietary_quote_eligible: 0;
+        caveat_emptor_warning: 1;
+        qualified_institutional_buyers_only: 2;
+        unsolicited_only: 3;
+        multiplier_flag: 4;
+        otc_link_ecn_eligible: 5;
+        otc_link_messaging_disabled: 6;
+        saturation_eligible: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    tier: uint8 &convert=Tier($$);
+    reporting_status: uint8 &convert=ReportingStatus($$);
+    security_status: uint8 &convert=SecurityStatus($$);
+};
+
+type ReferencePriceMessage = unit {
+    channel_seq_num: uint32;
+    reference_price_id: uint32;
+    reference_price_action: uint8 &convert=ReferencePriceAction($$);
+    quote_flags: bitfield(8) {
+        update_side: 0;
+        state: 1;
+        reserved_1: 2;
+        ask_priced: 3;
+        second_reserved_1: 4;
+        third_reserved_1: 5;
+        bid_priced: 6;
+        fourth_reserved_1: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    security_id: uint32;
+    ask_price: uint64;
+    ask_size: uint32;
+    ask_time_milli: uint64 &convert=time($$ / 1000.0);
+    bid_price: uint64;
+    bid_size: uint32;
+    bid_time_milli: uint64 &convert=time($$ / 1000.0);
+};
+
+type ReferencePriceUpdateMessage = unit {
+    channel_seq_num: uint32;
+    reference_price_id: uint32;
+    quote_flags: bitfield(8) {
+        update_side: 0;
+        state: 1;
+        reserved_1: 2;
+        ask_priced: 3;
+        second_reserved_1: 4;
+        third_reserved_1: 5;
+        bid_priced: 6;
+        fourth_reserved_1: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    price: uint64;
+    size: uint32;
+    time_milli: uint64 &convert=time($$ / 1000.0);
+};
+
+type FractionalSecurityMessage = unit {
+    channel_seq_num: uint32;
+    symbol: bytes &size=10;
+    last_update_milli: uint64 &convert=time($$ / 1000.0);
+    security_action: uint8 &convert=SecurityAction($$);
+    asset_class: uint8 &convert=AssetClass($$);
+    security_id: uint32;
+    security_flags: bitfield(8) {
+        proprietary_quote_eligible: 0;
+        caveat_emptor_warning: 1;
+        qualified_institutional_buyers_only: 2;
+        unsolicited_only: 3;
+        multiplier_flag: 4;
+        otc_link_ecn_eligible: 5;
+        otc_link_messaging_disabled: 6;
+        saturation_eligible: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    tier: uint8 &convert=Tier($$);
+    reporting_status: uint8 &convert=ReportingStatus($$);
+    security_status: uint8 &convert=SecurityStatus($$);
+    min_notional_value: uint32;
+    min_quote_size: uint32;
+};
+
+type MessageType = enum {
+    StartOfSpinMessage = 11,
+    EndOfSpinMessage = 12,
+    MarketOpenMessage = 13,
+    MarketCloseMessage = 14,
+    SecurityMessage = 9,
+    ReferencePriceMessage = 7,
+    ReferencePriceUpdateMessage = 8,
+    FractionalSecurityMessage = 23,
+};
+
+type SpinType = enum {
+    Reference = 1,
+    MarketData = 2,
+    Opening = 3,
+};
+
+type SecurityAction = enum {
+    Update = 1,
+    Add = 2,
+    Delete = 3,
+    Spin = 4,
+};
+
+type AssetClass = enum {
+    Equity = 1,
+    FixedIncome = 2,
+};
+
+type Tier = enum {
+    NoTier = 0,
+    OtcqxusPremier = 1,
+    Otcqxus = 2,
+    OtcqxInternationalPremier = 5,
+    OtcqxInternational = 6,
+    Otcqb = 10,
+    OtcbbOnly = 11,
+    PinkCurrent = 20,
+    PinkLimited = 21,
+    PinkNoInformation = 22,
+    GreyMarket = 30,
+    ExpertMarket = 40,
+    OtcBonds = 50,
+};
+
+type ReportingStatus = enum {
+    AlternativeReporting = 0x41,
+    BankThrift = 0x42,
+    SecReportingRegCf = 0x43,
+    SecReporting = 0x46,
+    InternationalReporting = 0x47,
+    InsuranceCompany = 0x49,
+    NoReporting = 0x4e,
+    OtherReporting = 0x4f,
+    FinraReporting = 0x52,
+    SecInvestmentCompany = 0x56,
+    SecReportingRegA = 0x57,
+};
+
+type SecurityStatus = enum {
+    Active = 0x41,
+    QuoteOnly = 0x51,
+    Suspended = 0x53,
+    Halted = 0x48,
+    InternalHalt = 0x49,
+    Revoked = 0x52,
+    Deleted = 0x44,
+};
+
+type ReferencePriceAction = enum {
+    Add = 2,
+    Delete = 3,
+    Spin = 4,
+};
+

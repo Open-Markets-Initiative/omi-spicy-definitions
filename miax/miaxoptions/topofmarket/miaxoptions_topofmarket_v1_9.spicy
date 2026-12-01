@@ -52,12 +52,12 @@ type SeriesUpdate = unit {
     security_symbol: bytes &size=6;
     expiration_date: bytes &size=8;
     strike_price: uint32;
-    call_or_put: bytes &size=1;
+    call_or_put: uint8 &convert=CallOrPut($$);
     opening_time: bytes &size=8;
     closing_time: bytes &size=8;
-    restricted_option: bytes &size=1;
-    long_term_option: bytes &size=1;
-    active_on_miax: bytes &size=1;
+    restricted_option: uint8 &convert=RestrictedOption($$);
+    long_term_option: uint8 &convert=LongTermOption($$);
+    active_on_miax: uint8 &convert=ActiveOnMiax($$);
     miax_bbo_posting_increment_indicator: uint8 &convert=MiaxBboPostingIncrementIndicator($$);
     liquidity_acceptance_increment_indicator: uint8 &convert=LiquidityAcceptanceIncrementIndicator($$);
     opening_underlying_market_code: uint8 &convert=OpeningUnderlyingMarketCode($$);
@@ -187,6 +187,26 @@ type MessageType = enum {
     UnderlyingTradingStatusMessage = 0x48,
 };
 
+type CallOrPut = enum {
+    Call = 0x43,
+    Put = 0x50,
+};
+
+type RestrictedOption = enum {
+    AcceptPositionClosing = 0x59,
+    AcceptOpenAndClose = 0x4e,
+};
+
+type LongTermOption = enum {
+    FarMonthExpiration = 0x59,
+    NearMonthExpiration = 0x4e,
+};
+
+type ActiveOnMiax = enum {
+    Active = 0x41,
+    Inactive = 0x49,
+};
+
 type MiaxBboPostingIncrementIndicator = enum {
     Penny = 0x50,
     PennyOrNickel = 0x4e,
@@ -230,6 +250,7 @@ type MbboCondition = enum {
     Regular = 0x41,
     PublicCustomerInterest = 0x42,
     NotFirm = 0x43,
+    Reserved = 0x52,
     TradingHalt = 0x54,
 };
 
@@ -237,6 +258,7 @@ type BidCondition = enum {
     Regular = 0x41,
     PublicCustomerInterest = 0x42,
     NotFirm = 0x43,
+    Reserved = 0x52,
     TradingHalt = 0x54,
 };
 
@@ -244,11 +266,33 @@ type OfferCondition = enum {
     Regular = 0x41,
     PublicCustomerInterest = 0x42,
     NotFirm = 0x43,
+    Reserved = 0x52,
     TradingHalt = 0x54,
 };
 
 type TradeCondition = enum {
+    Regular = 0x20,
     CancelOfTrade = 0x41,
+    LateAndIsOutOfSequence = 0x42,
+    CancelOfTheLastReportedTrade = 0x43,
+    LateAndIsInCorrectSequence = 0x44,
+    CancelOfTheFirstReportedTrade = 0x45,
+    LateReportOfTheOpeningTradeAndIsOutOfSequence = 0x46,
+    CancelOfTheOnlyReportedTrade = 0x47,
+    LateReportOfTheOpeningTradeAndIsInCorrectSequence = 0x48,
+    ReservedI = 0x49,
+    ReopeningOfAnOption = 0x4a,
+    ReservedK = 0x4b,
+    ReservedL = 0x4c,
+    ReservedM = 0x4d,
+    ReservedN = 0x4e,
+    ReservedO = 0x4f,
+    ReservedP = 0x50,
+    ReservedQ = 0x51,
+    ExecutionOfAnOrderWhichWasStoppedAtAPriceThatDidNotConstituteATradeThroughOnAnotherMarketAtTheTimeOfTheStop = 0x52,
+    ExecutionOfAnIsoOrder = 0x53,
+    ReservedT = 0x54,
+    TradeThroughExempt = 0x58,
 };
 
 type TradingStatus = enum {
