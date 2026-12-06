@@ -72,6 +72,9 @@ type ServerRegistrationPacket = unit {
         TransactionCode::UserOrderValueLimitUpdateOutMessage -> user_order_value_limit_update_out_message: UserOrderValueLimitUpdateOutMessage;
         TransactionCode::TradeModificationCancellationStatusResponseMessage -> trade_modification_cancellation_status_response_message: TradeModificationCancellationStatusResponseMessage;
         TransactionCode::UpdateLocalDatabaseDataMessage -> update_local_database_data_message: UpdateLocalDatabaseDataMessage;
+        TransactionCode::ContingencyBroadcastMessage -> contingency_broadcast_message: ContingencyBroadcastMessage;
+        TransactionCode::MarketStatisticsReportMessage -> market_statistics_report_message: MarketStatisticsReportMessage;
+        TransactionCode::MarketIndexReportMessage -> market_index_report_message: MarketIndexReportMessage;
         * -> unknown: bytes &eod;
     };
 };
@@ -636,6 +639,87 @@ type LocalDatabaseData = unit {
     data_payload: bytes &eod;
 };
 
+type ContingencyBroadcastMessage = unit {
+    stream_number: int16;
+    outage_status: int16 &convert=OutageStatus($$);
+    : skip bytes &size=200;   # padding
+};
+
+type MarketStatisticsReportMessage = unit {
+    message_type: uint8 &convert=MessageType($$);
+    switch ( self.message_type ) {
+        MessageType::Header -> report_header_body: ReportHeaderBody;
+        MessageType::ReportData -> report_statistics_body: ReportStatisticsBody;
+        MessageType::Data -> report_statistics_body: ReportStatisticsBody;
+        MessageType::Trailer -> report_trailer_body: ReportTrailerBody;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type ReportHeaderBody = unit {
+    report_date: int32 &convert=time($$ + 315532800);
+    user_type: int16;
+    broker_id: bytes &size=5;
+    broker_name_char_25: bytes &size=25;
+    trader_number: int16;
+    trader_name: bytes &size=26;
+};
+
+type ReportStatisticsBody = unit {
+    : skip bytes &size=1;   # padding
+    number_of_records: int16;
+    market_statistics_data: MarketStatisticsData[7];
+};
+
+type MarketStatisticsData = unit {
+    sec_info: SecInfo;
+    market_type: int16 &convert=MarketType($$);
+    open_price: int32;
+    high_price: int32;
+    low_price: int32;
+    closing_price: int32;
+    total_quantity_traded: int64;
+    total_value_traded: real &type=spicy::RealType::IEEE754_Double;
+    previous_close_price: int32;
+    fifty_two_week_high: int32;
+    fifty_two_week_low: int32;
+    corporate_action_indicator: bytes &size=4;
+};
+
+type ReportTrailerBody = unit {
+    number_of_records_long_4: int32;
+    : skip bytes &size=1;   # padding
+};
+
+type MarketIndexReportMessage = unit {
+    msg_type: uint8 &convert=MsgType($$);
+    switch ( self.msg_type ) {
+        MsgType::Header -> report_header_body: ReportHeaderBody;
+        MsgType::Report -> market_index_body: MarketIndexBody;
+        MsgType::Trailer -> report_trailer_body: ReportTrailerBody;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type MarketIndexBody = unit {
+    : skip bytes &size=1;   # padding
+    no_of_index_recs: int16;
+    mkt_index: MktIndex[7];
+};
+
+type MktIndex = unit {
+    ind_name: bytes &size=24;
+    mkt_index_prev_close: int32;
+    mkt_index_opening: int32;
+    mkt_index_high: int32;
+    mkt_index_low: int32;
+    mkt_index_closing: int32;
+    mkt_index_percent: int32;
+    mkt_index_yr_hi: int32;
+    mkt_index_yr_lo: int32;
+    mkt_index_start: int32;
+};
+
 type ServerSessionPacket = unit {
     checksum: bytes &size=16;
     # read ahead from inside the arm that follows; it consumes nothing
@@ -702,6 +786,9 @@ type ServerFullMessage = unit {
         TransactionCode::UserOrderValueLimitUpdateOutMessage -> user_order_value_limit_update_out_message: UserOrderValueLimitUpdateOutMessage;
         TransactionCode::TradeModificationCancellationStatusResponseMessage -> trade_modification_cancellation_status_response_message: TradeModificationCancellationStatusResponseMessage;
         TransactionCode::UpdateLocalDatabaseDataMessage -> update_local_database_data_message: UpdateLocalDatabaseDataMessage;
+        TransactionCode::ContingencyBroadcastMessage -> contingency_broadcast_message: ContingencyBroadcastMessage;
+        TransactionCode::MarketStatisticsReportMessage -> market_statistics_report_message: MarketStatisticsReportMessage;
+        TransactionCode::MarketIndexReportMessage -> market_index_report_message: MarketIndexReportMessage;
         * -> unknown: bytes &eod;
     };
 };
@@ -1035,6 +1122,11 @@ type TransactionCode = enum {
     SystemInformationRequestMessage = 1600,
     SecureBoxRegistrationResponseMessage = 23009,
     UpdateLocalDatabaseDataMessage = 7304,
+    SignOffRequestMessage = 2320,
+    ContingencyBroadcastMessage = 5294,
+    MarketStatisticsReportMessage = 18201,
+    MarketIndexReportMessage = 1836,
+    HeartbeatMessage = 23506,
 };
 
 type AuctionStatus = enum {
@@ -1084,5 +1176,23 @@ type MarketType = enum {
     AuctionMarket = 4,
     CallAuction1Market = 5,
     CallAuction2Market = 6,
+};
+
+type OutageStatus = enum {
+    EndOfOutage = 0,
+    StartOfOutage = 1,
+};
+
+type MessageType = enum {
+    Header = 0x48,
+    ReportData = 0x52,
+    Data = 0x44,
+    Trailer = 0x54,
+};
+
+type MsgType = enum {
+    Header = 0x48,
+    Report = 0x52,
+    Trailer = 0x54,
 };
 

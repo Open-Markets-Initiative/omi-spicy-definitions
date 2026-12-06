@@ -63,6 +63,7 @@ type BroadcastData = unit {
         TransactionCode::BuyBackMessage -> buy_back_message: BuyBackMessage;
         TransactionCode::CallAuctionOrderCancelUpdateMessage -> call_auction_order_cancel_update_message: CallAuctionOrderCancelUpdateMessage;
         TransactionCode::CasReferencePriceMessage -> cas_reference_price_message: CasReferencePriceMessage;
+        TransactionCode::SystemInformationBroadcastMessage -> system_information_broadcast_message: SystemInformationBroadcastMessage;
         * -> unknown: bytes &eod;
     };
 };
@@ -716,6 +717,41 @@ type TokenAndRefprice = unit {
     reference_price: int32;
 };
 
+type SystemInformationBroadcastMessage = unit {
+    normal: int16;
+    oddlot: int16;
+    spot: int16;
+    auction: int16;
+    call_auction_1: int16;
+    call_auction_2: int16;
+    market_index: int32;
+    default_settlement_period: int16;
+    second_default_settlement_period: int16;
+    third_default_settlement_period: int16;
+    competitor_period: int16;
+    solicitor_period: int16;
+    warning_percent: int16;
+    volume_freeze_percent: int16;
+    : skip bytes &size=2;   # padding
+    terminal_idle_time: int16;
+    board_lot_quantity: int32;
+    tick_size: int32;
+    maximum_gtc_days: int16;
+    security_eligible_indicators: SecurityEligibleIndicators;
+    disclosed_quantity_percent_allowed: int16;
+    : skip bytes &size=6;   # padding
+};
+
+type SecurityEligibleIndicators = unit {
+    security_eligible_indicator: bitfield(8) {
+        reserved_15: 0..4;
+        books_merged: 5;
+        minimum_fill: 6;
+        aon: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=1;   # padding
+};
+
 type TransactionCode = enum {
     BroadcastJournalVctMessage = 6501,
     SecurityMasterChangeMessage = 18720,
@@ -755,6 +791,7 @@ type TransactionCode = enum {
     BuyBackMessage = 18708,
     CallAuctionOrderCancelUpdateMessage = 7210,
     CasReferencePriceMessage = 7338,
+    SystemInformationBroadcastMessage = 7206,
 };
 
 type InstrumentType = enum {

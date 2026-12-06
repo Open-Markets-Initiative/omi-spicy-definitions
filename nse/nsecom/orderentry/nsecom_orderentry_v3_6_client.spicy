@@ -17,6 +17,7 @@ type ClientMessage = unit {
         TransactionCode::BoardLotInMessage -> board_lot_in_message: BoardLotInMessage;
         TransactionCode::OrderModInMessage -> order_mod_in_message: OrderModInMessage;
         TransactionCode::OrderCancelInMessage -> order_cancel_in_message: OrderCancelInMessage;
+        TransactionCode::KillSwitchInMessage -> kill_switch_in_message: KillSwitchInMessage;
         TransactionCode::PriceModInMessage -> price_mod_in_message: PriceModInMessage;
         TransactionCode::SpBoardLotInMessage -> sp_board_lot_in_message: SpBoardLotInMessage;
         TransactionCode::TwolBoardLotInMessage -> twol_board_lot_in_message: TwolBoardLotInMessage;
@@ -25,6 +26,9 @@ type ClientMessage = unit {
         TransactionCode::SpOrderModInMessage -> sp_order_mod_in_message: SpOrderModInMessage;
         TransactionCode::TradeCancelInMessage -> trade_cancel_in_message: TradeCancelInMessage;
         TransactionCode::TradeModInMessage -> trade_mod_in_message: TradeModInMessage;
+        TransactionCode::CustMbaQtyInqInMessage -> cust_mba_qty_inq_in_message: CustMbaQtyInqInMessage;
+        TransactionCode::CustMbaValueInqInMessage -> cust_mba_value_inq_in_message: CustMbaValueInqInMessage;
+        TransactionCode::CustMbaWapInqInMessage -> cust_mba_wap_inq_in_message: CustMbaWapInqInMessage;
         TransactionCode::SignOnRequestInMessage -> sign_on_request_in_message: SignOnRequestInMessage;
         TransactionCode::SignOffTraderInMessage -> sign_off_trader_in_message: SignOffTraderInMessage;
         TransactionCode::GrRequestMessage -> gr_request_message: GrRequestMessage;
@@ -35,6 +39,7 @@ type ClientMessage = unit {
         TransactionCode::SpreadOrdLimitUpdateInMessage -> spread_ord_limit_update_in_message: SpreadOrdLimitUpdateInMessage;
         TransactionCode::ResetUserPasswordInMessage -> reset_user_password_in_message: ResetUserPasswordInMessage;
         TransactionCode::ColUserStatusChangeInMessage -> col_user_status_change_in_message: ColUserStatusChangeInMessage;
+        TransactionCode::UserTrdModCxlStatusChgInMessage -> user_trd_mod_cxl_status_chg_in_message: UserTrdModCxlStatusChgInMessage;
         TransactionCode::DownloadRequestMessage -> download_request_message: DownloadRequestMessage;
         TransactionCode::UpdateLocaldbInMessage -> update_localdb_in_message: UpdateLocaldbInMessage;
         TransactionCode::BoxSignOnRequestInMessage -> box_sign_on_request_in_message: BoxSignOnRequestInMessage;
@@ -219,6 +224,81 @@ type OrderModInMessage = unit {
 };
 
 type OrderCancelInMessage = unit {
+    participant_type: bytes &size=1;
+    : skip bytes &size=1;   # padding
+    competitor_period: int16;
+    solicitor_period: int16;
+    modified_cancelled_by: bytes &size=1;
+    : skip bytes &size=1;   # padding
+    reason_code: int16;
+    : skip bytes &size=4;   # padding
+    token_no: int32;
+    contract_desc: ContractDesc;
+    counter_party_broker_id: bytes &size=5;
+    : skip bytes &size=1;   # padding
+    : skip bytes &size=2;   # padding
+    closeout_flag: bytes &size=1;
+    : skip bytes &size=1;   # padding
+    order_type: int16;
+    order_number: real &type=spicy::RealType::IEEE754_Double;
+    account_number: bytes &size=10;
+    book_type: int16;
+    buy_sell_indicator: int16;
+    disclosed_volume: int32;
+    disclosed_volume_remaining: int32;
+    total_volume_remaining: int32;
+    volume: int32;
+    volume_filled_today: int32;
+    price: int32;
+    trigger_price: int32;
+    good_till_date: int32 &convert=time($$ + 315532800);
+    entry_date_time: int32 &convert=time($$ + 315532800);
+    minimum_fill_aon_volume: int32;
+    last_modified: int32 &convert=time($$ + 315532800);
+    st_order_flags: bitfield(16) {
+        reserved_13: 0..2;
+        frozen: 3;
+        modified: 4;
+        traded: 5;
+        matched_ind: 6;
+        mf: 7;
+        aon: 8;
+        ioc: 9;
+        gtc: 10;
+        day: 11;
+        mit: 12;
+        sl: 13;
+        market: 14;
+        ato: 15;
+    } &byte-order=spicy::ByteOrder::Big;
+    branch_id: int16;
+    trader_id: int32;
+    broker_id: bytes &size=5;
+    c_ord_filler: bytes &size=24;
+    open_close: bytes &size=1;
+    settlor: bytes &size=12;
+    pro_client_indicator: int16;
+    settlement_period: int16;
+    additional_order_flags: bitfield(8) {
+        boc: 0;
+        col: 1;
+        additional_order_flags_reserved_3: 2;
+        additional_order_flags_reserved_4: 3;
+        stpc: 4;
+        additional_order_flags_reserved_68: 5..7;
+    } &byte-order=spicy::ByteOrder::Little;
+    giveup_flag: bytes &size=1;
+    reference: bytes &size=4;
+    nnf_field: real &type=spicy::RealType::IEEE754_Double;
+    mkt_replay: real &type=spicy::RealType::IEEE754_Double;
+    pan: bytes &size=10;
+    algo_id: int32;
+    : skip bytes &size=2;   # padding
+    last_activity_reference: int64;
+    : skip bytes &size=52;   # padding
+};
+
+type KillSwitchInMessage = unit {
     participant_type: bytes &size=1;
     : skip bytes &size=1;   # padding
     competitor_period: int16;
@@ -846,6 +926,33 @@ type TradeModInMessage = unit {
     : skip bytes &size=60;   # padding
 };
 
+type CustMbaQtyInqInMessage = unit {
+    token: int32;
+    book: int16;
+    buy_sell: int16;
+    user_definition_in: UserDefinitionIn;
+};
+
+type UserDefinitionIn = unit {
+    cumulative_quantity: int32;
+    total_value: real &type=spicy::RealType::IEEE754_Double;
+    wap: int32;
+};
+
+type CustMbaValueInqInMessage = unit {
+    token: int32;
+    book: int16;
+    buy_sell: int16;
+    user_definition_in: UserDefinitionIn;
+};
+
+type CustMbaWapInqInMessage = unit {
+    token: int32;
+    book: int16;
+    buy_sell: int16;
+    user_definition_in: UserDefinitionIn;
+};
+
 type SignOnRequestInMessage = unit {
     user_id: int32;
     : skip bytes &size=8;   # padding
@@ -1001,6 +1108,12 @@ type ColUserStatusChangeInMessage = unit {
     : skip bytes &size=7;   # padding
 };
 
+type UserTrdModCxlStatusChgInMessage = unit {
+    user_id: int32;
+    trd_mod_cxl_bit: bytes &size=1;
+    : skip bytes &size=7;   # padding
+};
+
 type DownloadRequestMessage = unit {
     sequence_number: real &type=spicy::RealType::IEEE754_Double;
 };
@@ -1059,6 +1172,8 @@ type TransactionCode = enum {
     BoardLotInMessage = 2000,
     BoardLotOutMessage = 2001,
     NegOrderToBlMessage = 2008,
+    NegOrderByCpidMessage = 2009,
+    PriceConfirmationMessage = 2012,
     OrderModInMessage = 2040,
     OrderModOutMessage = 2041,
     OrderModRejectMessage = 2042,
@@ -1072,6 +1187,7 @@ type TransactionCode = enum {
     FreezeToControlMessage = 2170,
     OrderErrorMessage = 2231,
     BatchOrderCancelMessage = 9002,
+    KillSwitchInMessage = 2062,
     PriceModInMessage = 2013,
     SpBoardLotInMessage = 2100,
     SpBoardLotOutMessage = 2101,
@@ -1092,8 +1208,10 @@ type TransactionCode = enum {
     ThrlOrderCxlConfirmationMessage = 2132,
     SpOrderModRejOutMessage = 2133,
     SpOrderModConOutMessage = 2136,
+    SpOrderErrorMessage = 2154,
     TwolOrderErrorMessage = 2155,
     ThrlOrderErrorMessage = 2156,
+    BatchSpreadCxlOutMessage = 9004,
     OnStopNotificationMessage = 2212,
     TradeConfirmationMessage = 2222,
     TradeCancelConfirmMessage = 2282,
@@ -1104,10 +1222,20 @@ type TransactionCode = enum {
     TradeCancelOutMessage = 5441,
     TradeModInMessage = 5445,
     TradeModifyConfirmMessage = 2287,
+    BcastContMsgMessage = 5294,
+    CtrlMsgToTraderMessage = 5295,
+    CustMbaQtyInqInMessage = 1684,
+    CustMbaQtyInqOutMessage = 1685,
+    CustMbaValueInqInMessage = 1686,
+    CustMbaValueInqOutMessage = 1687,
+    CustMbaWapInqInMessage = 1688,
+    CustMbaWapInqOutMessage = 1689,
     SignOnRequestInMessage = 2300,
     SignOnRequestOutMessage = 2301,
     SignOffTraderInMessage = 5584,
     SignOffTraderOutMessage = 5585,
+    SignOffRequestInMessage = 2320,
+    SignOffRequestOutMessage = 2321,
     ErrorResponseOutMessage = 2302,
     GrRequestMessage = 2400,
     GrResponseMessage = 2401,
@@ -1126,6 +1254,8 @@ type TransactionCode = enum {
     ResetUserPasswordOutMessage = 5741,
     ColUserStatusChangeInMessage = 5744,
     ColUserStatusChangeOutMessage = 5745,
+    UserTrdModCxlStatusChgInMessage = 5738,
+    UserTrdModCxlStatusChgOutMessage = 5739,
     SpdOrdLimitUpdateOutMessage = 5772,
     DownloadRequestMessage = 7000,
     HeaderRecordMessage = 7011,
@@ -1142,5 +1272,6 @@ type TransactionCode = enum {
     BoxSignOffMessage = 20322,
     GiveupAppConfirmTmMessage = 4506,
     GiveupRejConfirmTmMessage = 4507,
+    HeartbeatMessage = 23506,
 };
 
