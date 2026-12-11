@@ -1,0 +1,178 @@
+# License: MIT No Attribution
+
+module TadawulSaudiexchangeNewsItchV19Server;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Big;
+
+public type SaudiexchangeNewsV19 = unit {
+    server_soup_bin_tcp_packet: ServerSoupBinTcpPacket[] &eod;
+};
+
+type ServerSoupBinTcpPacket = unit {
+    server_packet_header: ServerPacketHeader;
+    switch ( self.server_packet_header.server_packet_type ) {
+        ServerPacketType::DebugPacket -> debug_packet: DebugPacket(self.server_packet_header.packet_length);
+        ServerPacketType::LoginAcceptedPacket -> login_accepted_packet: LoginAcceptedPacket;
+        ServerPacketType::LoginRejectedPacket -> login_rejected_packet: LoginRejectedPacket;
+        ServerPacketType::SequencedDataPacket -> sequenced_data_packet: SequencedDataPacket;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type ServerPacketHeader = unit {
+    packet_length: uint16;
+    server_packet_type: uint8 &convert=ServerPacketType($$);
+};
+
+type DebugPacket = unit(packet_length: uint16) {
+    debug_text: bytes &size=packet_length - 1;
+};
+
+type LoginAcceptedPacket = unit {
+    accepted_session: bytes &size=10;
+    accepted_sequence_number: bytes &size=20;
+};
+
+type LoginRejectedPacket = unit {
+    reject_reason_code: uint8 &convert=RejectReasonCode($$);
+};
+
+type SequencedDataPacket = unit {
+    sequenced_message_type: uint8 &convert=SequencedMessageType($$);
+    switch ( self.sequenced_message_type ) {
+        SequencedMessageType::TimestampSecondsMessage -> timestamp_seconds_message: TimestampSecondsMessage;
+        SequencedMessageType::SystemEventMessage -> system_event_message: SystemEventMessage;
+        SequencedMessageType::PriceTickSizeMessage -> price_tick_size_message: PriceTickSizeMessage;
+        SequencedMessageType::QuantityTickSizeMessage -> quantity_tick_size_message: QuantityTickSizeMessage;
+        SequencedMessageType::OrderbookDirectoryMessage -> orderbook_directory_message: OrderbookDirectoryMessage;
+        SequencedMessageType::OrderbookTradingActionMessage -> orderbook_trading_action_message: OrderbookTradingActionMessage;
+        SequencedMessageType::NewsMessage -> news_message: NewsMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type TimestampSecondsMessage = unit {
+    second: uint32 &convert=interval($$);
+};
+
+type SystemEventMessage = unit {
+    nanoseconds: uint32 &convert=interval_ns($$);
+    group: bytes &size=20;
+    event_code: uint8 &convert=EventCode($$);
+    orderbook: uint32;
+};
+
+type PriceTickSizeMessage = unit {
+    nanoseconds: uint32 &convert=interval_ns($$);
+    price_tick_size_table_id: uint32;
+    price_tick_size: uint32;
+    price_start: uint32;
+};
+
+type QuantityTickSizeMessage = unit {
+    nanoseconds: uint32 &convert=interval_ns($$);
+    quantity_tick_size_table_id: uint32;
+    quantity_tick_size: uint64;
+    quantity_start: uint64;
+};
+
+type OrderbookDirectoryMessage = unit {
+    nanoseconds: uint32 &convert=interval_ns($$);
+    orderbook: uint32;
+    isin: bytes &size=12;
+    sec_code: bytes &size=100;
+    currency: bytes &size=3;
+    group: bytes &size=20;
+    minimum_quantity: uint64;
+    quantity_tick_size_table_id: uint32;
+    price_tick_size_table_id: uint32;
+    price_decimals: uint32;
+    delisting_or_maturity_date: uint32;
+    quotation_basis: bytes &size=10;
+    instrument: bytes &size=12;
+    underlying_orderbook: uint32;
+    strike_price: uint32;
+    strike_interval: uint32;
+    strike_price_decimal: uint32;
+    put_call: uint8 &convert=PutCall($$);
+    yield_decimals: uint32;
+    open_interest: uint32;
+};
+
+type OrderbookTradingActionMessage = unit {
+    nanoseconds: uint32 &convert=interval_ns($$);
+    orderbook: uint32;
+    trading_state: uint8 &convert=TradingState($$);
+    trading_action_reason: uint8 &convert=TradingActionReason($$);
+};
+
+type NewsMessage = unit {
+    nanoseconds: uint32 &convert=interval_ns($$);
+    orderbook: uint32;
+    news_id: uint32;
+    language_code: bytes &size=2;
+    title: bytes &until=b"\x00";
+    reference: bytes &until=b"\x00";
+    news_text: bytes &until=b"\x00";
+};
+
+type ServerPacketType = enum {
+    DebugPacket = 0x2b,
+    LoginAcceptedPacket = 0x41,
+    LoginRejectedPacket = 0x4a,
+    SequencedDataPacket = 0x53,
+    ServerHeartbeatPacket = 0x48,
+    EndOfSessionPacket = 0x5a,
+};
+
+type RejectReasonCode = enum {
+    NotAuthorized = 0x41,
+    SessionNotAvailable = 0x53,
+};
+
+type SequencedMessageType = enum {
+    TimestampSecondsMessage = 0x54,
+    SystemEventMessage = 0x53,
+    PriceTickSizeMessage = 0x4c,
+    QuantityTickSizeMessage = 0x4d,
+    OrderbookDirectoryMessage = 0x52,
+    OrderbookTradingActionMessage = 0x48,
+    NewsMessage = 0x4e,
+};
+
+type EventCode = enum {
+    StartOfMessagesThisIsTheFirstMessageSent = 0x4f,
+    StartOfSystemHours = 0x53,
+    StartOfMarketHoursTradingSessionItIndicatesTheExchangeIsInContinuousTrading = 0x51,
+    EndOfMarketHoursEndOfTradingSession = 0x4d,
+    ScheduledAuctionStarts = 0x56,
+    ScheduledAuctionEnds = 0x55,
+    TradeAtLastSessionStarts = 0x54,
+    EndOfSystemHoursItIndicatesThatTheExchangeIsClosed = 0x45,
+    EndOfMessagesLastMessageSent = 0x43,
+    StartOfBuyInSession = 0x42,
+    BuyInCutoffIndicatesThatMarketIsOpenForOrdersToMatchBuyInOrders = 0x63,
+    EndOfBuyInSession = 0x62,
+    StartOfNegdealOnlySession = 0x4e,
+    StartOfNdNoTplus0Session = 0x6e,
+    RejoinSentForAnOrderBookThatIsSynchronisingBackWithItsGroupSeeSection58ForMoreInformation = 0x49,
+};
+
+type PutCall = enum {
+    Put = 0x50,
+    Call = 0x43,
+    NoPutOrCall = 0x20,
+};
+
+type TradingState = enum {
+    Suspended = 0x56,
+    NotSuspendedActive = 0x54,
+};
+
+type TradingActionReason = enum {
+    Normal = 0x4e,
+    VolatilityAuction = 0x48,
+};
+

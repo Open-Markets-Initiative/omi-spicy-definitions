@@ -1,0 +1,193 @@
+# License: MIT No Attribution
+
+module TadawulSaudiexchangeOrderentryOuchV07Server;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Big;
+
+public type SaudiexchangeOrderentryV07 = unit {
+    server_soup_bin_tcp_packet: ServerSoupBinTcpPacket[] &eod;
+};
+
+type ServerSoupBinTcpPacket = unit {
+    server_packet_header: ServerPacketHeader;
+    switch ( self.server_packet_header.server_packet_type ) {
+        ServerPacketType::DebugPacket -> debug_packet: DebugPacket(self.server_packet_header.packet_length);
+        ServerPacketType::LoginAcceptedPacket -> login_accepted_packet: LoginAcceptedPacket;
+        ServerPacketType::LoginRejectedPacket -> login_rejected_packet: LoginRejectedPacket;
+        ServerPacketType::SequencedDataPacket -> sequenced_data_packet: SequencedDataPacket;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type ServerPacketHeader = unit {
+    packet_length: uint16;
+    server_packet_type: uint8 &convert=ServerPacketType($$);
+};
+
+type DebugPacket = unit(packet_length: uint16) {
+    debug_text: bytes &size=packet_length - 1;
+};
+
+type LoginAcceptedPacket = unit {
+    accepted_session: bytes &size=10;
+    accepted_sequence_number: bytes &size=20;
+};
+
+type LoginRejectedPacket = unit {
+    reject_reason_code: uint8 &convert=RejectReasonCode($$);
+};
+
+type SequencedDataPacket = unit {
+    sequenced_message_type: uint8 &convert=SequencedMessageType($$);
+    switch ( self.sequenced_message_type ) {
+        SequencedMessageType::SystemEventMessage -> system_event_message: SystemEventMessage;
+        SequencedMessageType::AcceptedMessage -> accepted_message: AcceptedMessage;
+        SequencedMessageType::ReplacedMessage -> replaced_message: ReplacedMessage;
+        SequencedMessageType::CancelledMessage -> cancelled_message: CancelledMessage;
+        SequencedMessageType::ExecutedOrderMessage -> executed_order_message: ExecutedOrderMessage;
+        SequencedMessageType::RejectedOrderMessage -> rejected_order_message: RejectedOrderMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type SystemEventMessage = unit {
+    timestamp: uint64 &convert=interval_ns($$);
+    event_code: uint8 &convert=EventCode($$);
+};
+
+type AcceptedMessage = unit {
+    timestamp: uint64 &convert=interval_ns($$);
+    order_token: uint32;
+    account: bytes &size=12;
+    csd_account: bytes &size=11;
+    order_verb: uint8 &convert=OrderVerb($$);
+    quantity: uint64;
+    orderbook: uint32;
+    price: uint32;
+    time_in_force: uint32 &convert=TimeInForce($$);
+    client_id: uint32;
+    order_reference_number: uint64;
+    minimum_quantity: uint64;
+    order_state: uint8 &convert=OrderState($$);
+    self_match_prevention_key: uint64;
+};
+
+type ReplacedMessage = unit {
+    timestamp: uint64 &convert=interval_ns($$);
+    replacement_order_token: uint32;
+    order_verb: uint8 &convert=OrderVerb($$);
+    quantity: uint64;
+    orderbook: uint32;
+    price: uint32;
+    order_reference_number: uint64;
+    order_state: uint8 &convert=OrderState($$);
+    previous_order_token: uint32;
+};
+
+type CancelledMessage = unit {
+    timestamp: uint64 &convert=interval_ns($$);
+    order_token: uint32;
+    quantity: uint64;
+    cancelled_reason: uint8 &convert=CancelledReason($$);
+};
+
+type ExecutedOrderMessage = unit {
+    timestamp: uint64 &convert=interval_ns($$);
+    order_token: uint32;
+    executed_quantity: uint64;
+    executed_price: uint32;
+    liquidity_flag: uint8 &convert=LiquidityFlag($$);
+    match_number: uint64;
+};
+
+type RejectedOrderMessage = unit {
+    timestamp: uint64 &convert=interval_ns($$);
+    order_token: uint32;
+    rejected_reason: uint8 &convert=RejectedReason($$);
+};
+
+type ServerPacketType = enum {
+    DebugPacket = 0x2b,
+    LoginAcceptedPacket = 0x41,
+    LoginRejectedPacket = 0x4a,
+    SequencedDataPacket = 0x53,
+    ServerHeartbeatPacket = 0x48,
+    EndOfSessionPacket = 0x5a,
+};
+
+type RejectReasonCode = enum {
+    NotAuthorized = 0x41,
+    SessionNotAvailable = 0x53,
+};
+
+type SequencedMessageType = enum {
+    SystemEventMessage = 0x53,
+    AcceptedMessage = 0x41,
+    ReplacedMessage = 0x55,
+    CancelledMessage = 0x43,
+    ExecutedOrderMessage = 0x45,
+    RejectedOrderMessage = 0x4a,
+};
+
+type EventCode = enum {
+    StartOfSystemHours = 0x53,
+    EndOfSystemHours = 0x45,
+};
+
+type OrderVerb = enum {
+    Buy = 0x42,
+    Sell = 0x53,
+    ShortSell = 0x54,
+};
+
+type TimeInForce = enum {
+    Immediate = 0,
+    AtTheOpeningSessionOrder = 99997,
+    MarketHoursIeDay = 99998,
+};
+
+type OrderState = enum {
+    Live = 0x4c,
+    Dead = 0x44,
+};
+
+type CancelledReason = enum {
+    UserRequested = 0x55,
+    UserLoggedOff = 0x4c,
+    SupervisoryCancelByMarketControl = 0x53,
+    ImmediateOrderExpired = 0x49,
+    TimeoutOrderExpired = 0x54,
+    OrderNotAllowedAtThisTime = 0x52,
+    OrderbookIsNotTradeable = 0x48,
+    InvalidPrice = 0x58,
+    InvalidQuantity = 0x5a,
+    FlowControl = 0x46,
+    NoChangeInOrder = 0x6e,
+    SelfMatchPrevention = 0x43,
+    UnknownContactSupport = 0x57,
+};
+
+type LiquidityFlag = enum {
+    AddedPassiveRestingOrderInTheExecution = 0x41,
+    RemovedAggressorIncomingOrderInTheExecution = 0x52,
+    UncrossForAllAuctionExecutions = 0x55,
+};
+
+type RejectedReason = enum {
+    OrderNotAllowedAtThisTime = 0x52,
+    InvalidOrderTypeEgBadTimeInForce = 0x59,
+    InvalidAccount = 0x61,
+    InvalidCsdAccount = 0x63,
+    OrderbookIsNotTradeable = 0x48,
+    InvalidOrderbookIdentifier = 0x53,
+    InvalidMinimumQuantity = 0x4e,
+    InvalidPrice = 0x58,
+    InvalidQuantity = 0x5a,
+    FlowControlThrottled = 0x46,
+    InvalidSelfMatchPreventionId = 0x73,
+    MarketMakerRestriction = 0x4d,
+    Unknown = 0x57,
+};
+
