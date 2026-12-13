@@ -1,0 +1,210 @@
+# License: MIT No Attribution
+
+module MoexAstsOrderentryTwimeV12Client;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type MoexAstsOrderentryV12 = unit {
+    client_message: ClientMessage[] &eod;
+};
+
+type ClientMessage = unit {
+    sbe_header: SbeHeader;
+    switch ( self.sbe_header.template_id ) {
+        TemplateId::SequenceMessage -> sequence_message: SequenceMessage;
+        TemplateId::RetransmitRequestMessage -> retransmit_request_message: RetransmitRequestMessage;
+        TemplateId::TerminateMessage -> terminate_message: TerminateMessage;
+        TemplateId::EstablishMessage -> establish_message: EstablishMessage;
+        TemplateId::ChangePasswordMessage -> change_password_message: ChangePasswordMessage;
+        TemplateId::NewOrderSingleMessage -> new_order_single_message: NewOrderSingleMessage;
+        TemplateId::OrderCancelRequestMessage -> order_cancel_request_message: OrderCancelRequestMessage;
+        TemplateId::OrderMassCancelRequestMessage -> order_mass_cancel_request_message: OrderMassCancelRequestMessage;
+        TemplateId::OrderReplaceRequestMessage -> order_replace_request_message: OrderReplaceRequestMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type SbeHeader = unit {
+    block_length: uint16;
+    template_id: uint16 &convert=TemplateId($$);
+    schema_id: uint16;
+    version: uint16;
+};
+
+type SequenceMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    next_seq_no_optional: uint64;
+};
+
+type RetransmitRequestMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    begin_seq_no: uint64;
+    count: uint32;
+};
+
+type TerminateMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    termination_code: uint8 &convert=TerminationCode($$);
+};
+
+type EstablishMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    keep_alive_interval: uint16;
+    username: bytes &size=12;
+    password: bytes &size=8;
+};
+
+type ChangePasswordMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    password: bytes &size=8;
+    new_password: bytes &size=8;
+};
+
+type NewOrderSingleMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    cl_ord_id: uint64;
+    effective_time: uint64 &convert=interval_ns($$);
+    price: int64;
+    order_qty: uint64;
+    max_floor: uint64;
+    cash_order_qty: int64;
+    side: int8 &convert=Side($$);
+    ord_type: uint8 &convert=OrdType($$);
+    max_price_levels: int8 &convert=MaxPriceLevels($$);
+    time_in_force_optional: int8 &convert=TimeInForceOptional($$);
+    order_restriction_optional: int8 &convert=OrderRestrictionOptional($$);
+    trade_thru_time: uint8 &convert=TradeThruTime($$);
+    liquidity_type: uint8 &convert=LiquidityType($$);
+    account: bytes &size=12;
+    secondary_cl_ord_id: bytes &size=12;
+    client_code: bytes &size=12;
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+    broker_ref: bytes &size=20;
+    compliance_id: uint8 &convert=ComplianceId($$);
+};
+
+type OrderCancelRequestMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    cl_ord_id: uint64;
+    orig_cl_ord_id: uint64;
+    order_id: uint64;
+};
+
+type OrderMassCancelRequestMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    cl_ord_id: uint64;
+    side_optional: int8 &convert=SideOptional($$);
+    account: bytes &size=12;
+    secondary_cl_ord_id: bytes &size=12;
+    client_code: bytes &size=12;
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+};
+
+type OrderReplaceRequestMessage = unit {
+    sending_time: uint64 &convert=time_ns($$);
+    cl_ord_id: uint64;
+    order_id: uint64;
+    orig_cl_ord_id: uint64;
+    price: int64;
+    order_qty: uint64;
+    side: int8 &convert=Side($$);
+    account: bytes &size=12;
+    secondary_cl_ord_id: bytes &size=12;
+    client_code: bytes &size=12;
+    board: bytes &size=4;
+    symbol: bytes &size=12;
+    broker_ref: bytes &size=20;
+    compliance_id: uint8 &convert=ComplianceId($$);
+};
+
+type TemplateId = enum {
+    SequenceMessage = 1,
+    RetransmitRequestMessage = 2,
+    RetransmissionMessage = 3,
+    TerminateMessage = 4,
+    SessionRejectMessage = 5,
+    EstablishMessage = 6,
+    EstablishmentAckMessage = 7,
+    EstablishmentRejectMessage = 8,
+    ChangePasswordMessage = 9,
+    ChangePasswordAckMessage = 10,
+    ChangePasswordRejectMessage = 11,
+    BusinessMessageRejectMessage = 12,
+    NewOrderSingleMessage = 13,
+    OrderCancelRequestMessage = 14,
+    OrderMassCancelRequestMessage = 15,
+    OrderReplaceRequestMessage = 16,
+    ExecutionReportMessage = 17,
+    OrderMassCancelReportMessage = 18,
+};
+
+type TerminationCode = enum {
+    Finished = 0,
+    UnspecifiedError = 1,
+    ReRequestOutOfBounds = 2,
+    ReRequestInProgress = 3,
+    TooFastClient = 4,
+    TooSlowClient = 5,
+    MissedHeartbeat = 6,
+    InvalidMessage = 7,
+    TcpFailure = 8,
+    InvalidSequenceNumber = 9,
+    ServerShutdown = 10,
+    MustChangePassword = 11,
+    NeedRelogin = 12,
+};
+
+type Side = enum {
+    Buy = 1,
+    Sell = 2,
+};
+
+type OrdType = enum {
+    Market = 0x31,
+    Limit = 0x32,
+    ClosingPeriod = 0x42,
+};
+
+type MaxPriceLevels = enum {
+    Split = 0,
+    One = 1,
+};
+
+type TimeInForceOptional = enum {
+    Day = 0,
+    FoK = 4,
+    IoC = 3,
+    Po = 8,
+};
+
+type OrderRestrictionOptional = enum {
+    MarketMaker = 5,
+};
+
+type TradeThruTime = enum {
+    ClosingAuction = 0x43,
+    ActivationTime = 0x54,
+};
+
+type LiquidityType = enum {
+    Quote = 0x45,
+    Internal = 0x49,
+};
+
+type ComplianceId = enum {
+    AutoFollowingAlgorithm = 0x41,
+    AlgorithmicCode = 0x52,
+    StopLossTakeProfit = 0x53,
+    PositionClosingMarginCall = 0x44,
+    ManualEntry = 0x4d,
+};
+
+type SideOptional = enum {
+    Buy = 1,
+    Sell = 2,
+};
+

@@ -1,0 +1,196 @@
+# License: MIT No Attribution
+
+module BitnomialBitnomialexchangePricefeedBtpV4;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Little;
+
+public type BitnomialexchangePricefeedV4 = unit {
+    btp_header: BtpHeader;
+    switch ( self.btp_header.body_encoding ) {
+        b"PF" -> pricefeed_body: PricefeedBody;
+        b"LG" -> login_body: LoginBody;
+        b"MS" -> market_state_message: MarketStateMessage;
+        b"DN" -> disconnect_message: DisconnectMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type BtpHeader = unit {
+    protocol_id: bytes &size=2;
+    version: uint16;
+    sequence_id: uint32;
+    body_encoding: bytes &size=2;
+    body_length: uint16;
+};
+
+type PricefeedBody = unit {
+    pricefeed_message_type: uint8 &convert=PricefeedMessageType($$);
+    switch ( self.pricefeed_message_type ) {
+        PricefeedMessageType::Subscribe -> subscribe: Subscribe;
+        PricefeedMessageType::Unsubscribe -> unsubscribe: Unsubscribe;
+        PricefeedMessageType::ListProductsRequest -> list_products_request: ListProductsRequest;
+        PricefeedMessageType::ProductListing -> product_listing: ProductListing;
+        PricefeedMessageType::ProductListingEnd -> product_listing_end: ProductListingEnd;
+        PricefeedMessageType::Trade -> trade: Trade;
+        PricefeedMessageType::Level -> level: Level;
+        PricefeedMessageType::Book -> book: Book;
+        PricefeedMessageType::BlockTrade -> block_trade: BlockTrade;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type Subscribe = unit {
+    product_count: uint32;
+    product_ids: uint64;
+};
+
+type Unsubscribe = unit {
+    product_count: uint32;
+    product_ids: uint64;
+};
+
+type ListProductsRequest = unit {
+    list_products_id: uint64;
+};
+
+type ProductListing = unit {
+    list_products_id: uint64;
+    product_id: uint64;
+};
+
+type ProductListingEnd = unit {
+    list_products_id: uint64;
+    product_count: uint32;
+};
+
+type Trade = unit {
+    ack_id: uint64;
+    product_id: uint64;
+    taker_side: uint8 &convert=TakerSide($$);
+    price: int64;
+    quantity: uint32;
+};
+
+type Level = unit {
+    ack_id: uint64;
+    product_id: uint64;
+    side: uint8 &convert=Side($$);
+    price: int64;
+    quantity: uint32;
+};
+
+type Book = unit {
+    last_ack_id: uint64;
+    product_id: uint64;
+    bids_length: uint32;
+    bid_levels: BidLevels[] &eod;
+    asks_length: uint32;
+    ask_levels: AskLevels[] &eod;
+};
+
+type BidLevels = unit {
+    price: int64;
+    quantity: uint32;
+};
+
+type AskLevels = unit {
+    price: int64;
+    quantity: uint32;
+};
+
+type BlockTrade = unit {
+    ack_id: uint64;
+    product_id: uint64;
+    price: int64;
+    quantity: uint32;
+};
+
+type LoginBody = unit {
+    login_message_type: uint8 &convert=LoginMessageType($$);
+    switch ( self.login_message_type ) {
+        LoginMessageType::LoginRequest -> login_request: LoginRequest;
+        LoginMessageType::LogoutRequest -> logout_request: LogoutRequest;
+        LoginMessageType::LoginLogoutReject -> login_logout_reject: LoginLogoutReject;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type LoginRequest = unit {
+    connection_id: uint64;
+    auth_token: bytes &size=32;
+    heartbeat_interval: uint8;
+};
+
+type LogoutRequest = unit {
+    persist_orders: bytes &size=1;
+};
+
+type LoginLogoutReject = unit {
+    reject_reason: uint8 &convert=RejectReason($$);
+};
+
+type MarketStateMessage = unit {
+    market_state: uint8 &convert=MarketState($$);
+    ack_id: uint64;
+    product_id: uint64;
+};
+
+type DisconnectMessage = unit {
+    disconnect_reason: uint8 &convert=DisconnectReason($$);
+    expected_sequence_id: uint32;
+    actual_sequence_id: uint32;
+};
+
+type PricefeedMessageType = enum {
+    Subscribe = 0x53,
+    Unsubscribe = 0x55,
+    SubscribeAll = 0x41,
+    ListProductsRequest = 0x51,
+    ProductListing = 0x50,
+    ProductListingEnd = 0x45,
+    Trade = 0x54,
+    Level = 0x4c,
+    Book = 0x42,
+    BlockTrade = 0x58,
+};
+
+type TakerSide = enum {
+    Bid = 0x42,
+    Ask = 0x41,
+};
+
+type Side = enum {
+    Bid = 0x42,
+    Ask = 0x41,
+};
+
+type LoginMessageType = enum {
+    LoginRequest = 0x4c,
+    LogoutRequest = 0x4b,
+    LoginLogoutAck = 0x41,
+    LoginLogoutReject = 0x52,
+};
+
+type RejectReason = enum {
+    NoRequestReceived = 1,
+    Unauthorized = 2,
+    AlreadyLoggedIn = 3,
+    BadProtocolVersion = 4,
+};
+
+type MarketState = enum {
+    Open = 0x4f,
+    Halt = 0x48,
+    Close = 0x43,
+};
+
+type DisconnectReason = enum {
+    SequenceIdFault = 1,
+    HeartbeatFault = 2,
+    UnusedReserved = 3,
+    MessagingRateExceededReserved = 4,
+    FailedToParseMessage = 5,
+};
+
