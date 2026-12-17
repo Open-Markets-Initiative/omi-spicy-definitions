@@ -277,7 +277,111 @@ type BulkLiquidityMessage = unit {
 };
 
 type LiquidityUnits = unit {
-    liquidity_unit: bytes &size=57;
+    liquidity_unit_type: uint8 &convert=LiquidityUnitType($$);
+    switch ( self.liquidity_unit_type ) {
+        LiquidityUnitType::AutoReplaceOrder -> auto_replace_order: AutoReplaceOrder;
+        LiquidityUnitType::StandardOrderNew -> standard_order_new: StandardOrderNew;
+        LiquidityUnitType::StandardOrderCancelReplace -> standard_order_cancel_replace: StandardOrderCancelReplace;
+        LiquidityUnitType::StandardOrderCancel -> standard_order_cancel: StandardOrderCancel;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type AutoReplaceOrder = unit {
+    client_order_id: uint32;
+    mpid: bytes &size=4;
+    product_id: uint32;
+    time_in_force_tif: uint8 &convert=TimeInForceTif($$);
+    order_instruction: uint8 &convert=OrderInstruction($$);
+    origin: uint8 &convert=Origin($$);
+    mvp: int8;
+    price: uint32;
+    size: uint32;
+    side: uint8 &convert=Side($$);
+    open_close: uint8 &convert=OpenClose($$);
+    covered_uncovered: uint8 &convert=CoveredUncovered($$);
+    clearing_account: bytes &size=5;
+    cmta: uint32;
+    account: bytes &size=10;
+    additional_text: bytes &size=8;
+    slap_codes: bitfield(8) {
+        slap_code_1: 0;
+        slap_code_2: 1;
+        slap_code_3: 2;
+        slap_code_4: 3;
+        slap_code_5: 4;
+        slap_code_6: 5;
+        slap_code_7: 6;
+        slap_code_8: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=1;   # padding
+};
+
+type StandardOrderNew = unit {
+    client_order_id: uint32;
+    mpid: bytes &size=4;
+    product_id: uint32;
+    time_in_force_tif: uint8 &convert=TimeInForceTif($$);
+    order_instruction: uint8 &convert=OrderInstruction($$);
+    origin: uint8 &convert=Origin($$);
+    mvp: int8;
+    price: uint32;
+    size: uint32;
+    side: uint8 &convert=Side($$);
+    open_close: uint8 &convert=OpenClose($$);
+    covered_uncovered: uint8 &convert=CoveredUncovered($$);
+    clearing_account: bytes &size=5;
+    cmta: uint32;
+    account: bytes &size=10;
+    additional_text: bytes &size=8;
+    slap_codes: bitfield(8) {
+        slap_code_1: 0;
+        slap_code_2: 1;
+        slap_code_3: 2;
+        slap_code_4: 3;
+        slap_code_5: 4;
+        slap_code_6: 5;
+        slap_code_7: 6;
+        slap_code_8: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=1;   # padding
+};
+
+type StandardOrderCancelReplace = unit {
+    client_order_id: uint32;
+    mpid: bytes &size=4;
+    product_id: uint32;
+    target_client_order_id: uint32;
+    time_in_force_tif: uint8 &convert=TimeInForceTif($$);
+    order_instruction: uint8 &convert=OrderInstruction($$);
+    origin: uint8 &convert=Origin($$);
+    mvp: int8;
+    price: uint32;
+    size: uint32;
+    side: uint8 &convert=Side($$);
+    open_close: uint8 &convert=OpenClose($$);
+    covered_uncovered: uint8 &convert=CoveredUncovered($$);
+    clearing_account: bytes &size=5;
+    cmta: uint32;
+    slap_codes: bitfield(8) {
+        slap_code_1: 0;
+        slap_code_2: 1;
+        slap_code_3: 2;
+        slap_code_4: 3;
+        slap_code_5: 4;
+        slap_code_6: 5;
+        slap_code_7: 6;
+        slap_code_8: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=15;   # padding
+};
+
+type StandardOrderCancel = unit {
+    client_order_id: uint32;
+    mpid: bytes &size=4;
+    product_id: uint32;
+    target_client_order_id: uint32;
+    : skip bytes &size=40;   # padding
 };
 
 type BulkLiquidityMessageResponse = unit {
@@ -677,6 +781,45 @@ type SelfTradeProtectionStatus = enum {
     DowngradedFromOlderVersion = 0x2a,
 };
 
+type LiquidityUnitType = enum {
+    AutoReplaceOrder = 0x41,
+    StandardOrderNew = 0x4f,
+    StandardOrderCancelReplace = 0x52,
+    StandardOrderCancel = 0x43,
+};
+
+type TimeInForceTif = enum {
+    Day = 0x44,
+    Ioc = 0x49,
+};
+
+type OrderInstruction = enum {
+    Regular = 0x52,
+    Iso = 0x53,
+    PostOnly = 0x50,
+};
+
+type Origin = enum {
+    PriorityCustomer = 0x30,
+    Firm = 0x31,
+    BrokerDealer = 0x32,
+    MarketMaker = 0x34,
+    NonMemberMarketMaker = 0x35,
+    NonPriorityCustomer = 0x38,
+};
+
+type OpenClose = enum {
+    Open = 0x4f,
+    Close = 0x43,
+    Na = 0x4e,
+};
+
+type CoveredUncovered = enum {
+    Covered = 0x43,
+    Uncovered = 0x55,
+    Na = 0x4e,
+};
+
 type BulkOrderStatus = enum {
     BulkLiquidityBlockIsValid = 0x20,
     InvalidBulkLiquidityBlock = 0x52,
@@ -772,38 +915,6 @@ type TriggerReason = enum {
     Arm2FirmLevelProtectionInitiatedHybridMassCancel = 0x46,
     ReservedForFutureUse = 0x4a,
     DowngradedFromOlderVersion = 0x2a,
-};
-
-type TimeInForceTif = enum {
-    Day = 0x44,
-    Ioc = 0x49,
-};
-
-type OrderInstruction = enum {
-    Regular = 0x52,
-    Iso = 0x53,
-    PostOnly = 0x50,
-};
-
-type Origin = enum {
-    PriorityCustomer = 0x30,
-    Firm = 0x31,
-    BrokerDealer = 0x32,
-    MarketMaker = 0x34,
-    NonMemberMarketMaker = 0x35,
-    NonPriorityCustomer = 0x38,
-};
-
-type OpenClose = enum {
-    Open = 0x4f,
-    Close = 0x43,
-    Na = 0x4e,
-};
-
-type CoveredUncovered = enum {
-    Covered = 0x43,
-    Uncovered = 0x55,
-    Na = 0x4e,
 };
 
 type LoginStatus = enum {

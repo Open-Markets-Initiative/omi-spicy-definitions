@@ -42,7 +42,7 @@ type Message = unit {
         MessageType::BqtMessage -> bqt_message: BqtMessage;
         MessageType::ConsolidatedSingleSidedQuoteMessage -> consolidated_single_sided_quote_message: ConsolidatedSingleSidedQuoteMessage;
         MessageType::ConsolidatedTradeMessage -> consolidated_trade_message: ConsolidatedTradeMessage;
-        MessageType::ConsolidatedTradeCancelMessage -> consolidated_trade_cancel_message: ConsolidatedTradeCancelMessage;
+        MessageType::ConsolidatedTradeCancelBustMessage -> consolidated_trade_cancel_bust_message: ConsolidatedTradeCancelBustMessage;
         MessageType::ConsolidatedTradeCorrectionMessage -> consolidated_trade_correction_message: ConsolidatedTradeCorrectionMessage;
         MessageType::ConsolidatedStockSummaryMessage -> consolidated_stock_summary_message: ConsolidatedStockSummaryMessage;
         MessageType::ConsolidatedVolumeMessage -> consolidated_volume_message: ConsolidatedVolumeMessage;
@@ -129,7 +129,7 @@ type ConsolidatedSymbolClearMessage = unit {
     source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     symbol_index: uint32;
-    next_source_seq_num: uint32;
+    next_source_seq_number: uint32;
     market_id: uint16 &convert=MarketId($$);
 };
 
@@ -137,12 +137,12 @@ type ConsolidatedTradingSessionChangeMessage = unit {
     source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     symbol_index: uint32;
-    symbol_seq_num: uint32;
+    symbol_seq_number: uint32;
     trade_session: bitfield(8) {
         ok_for_morning_hours: 0;
         ok_for_national_hours_core: 1;
         ok_for_late_hours: 2;
-        reserved: 3..7;
+        reserved_5: 3..7;
     } &byte-order=spicy::ByteOrder::Little;
     market_id: uint16 &convert=MarketId($$);
 };
@@ -151,7 +151,7 @@ type ConsolidatedSecurityStatusMessage = unit {
     source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     symbol_index: uint32;
-    symbol_seq_num: uint32;
+    symbol_seq_number: uint32;
     security_status: uint8 &convert=SecurityStatus($$);
     halt_condition: uint8 &convert=HaltCondition($$);
     market_id: uint16 &convert=MarketId($$);
@@ -186,7 +186,11 @@ type BqtMessage = unit {
     bid_volume: uint32;
     ask_quote_condition: uint8 &convert=AskQuoteCondition($$);
     bid_quote_condition: uint8 &convert=BidQuoteCondition($$);
-    retail_pricing_indicator: uint8 &convert=RetailPricingIndicator($$);
+    retail_pricing_indicator: bitfield(8) {
+        retail_interest_on_the_bid_side: 0;
+        retail_interest_on_the_ask_side: 1;
+        reserved_6: 2..7;
+    } &byte-order=spicy::ByteOrder::Little;
     market_id_of_best_ask: uint16 &convert=MarketIdOfBestAsk($$);
     market_id_of_best_bid: uint16 &convert=MarketIdOfBestBid($$);
 };
@@ -198,7 +202,11 @@ type ConsolidatedSingleSidedQuoteMessage = unit {
     price: uint32;
     volume: uint32;
     quote_condition: uint8 &convert=QuoteCondition($$);
-    rpi_indicator: uint8 &convert=RpiIndicator($$);
+    retail_pricing_indicator: bitfield(8) {
+        retail_interest_on_the_bid_side: 0;
+        retail_interest_on_the_ask_side: 1;
+        reserved_6: 2..7;
+    } &byte-order=spicy::ByteOrder::Little;
     market_id: uint16 &convert=MarketId($$);
 };
 
@@ -206,7 +214,7 @@ type ConsolidatedTradeMessage = unit {
     source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     symbol_index: uint32;
-    symbol_seq_num: uint32;
+    symbol_seq_number: uint32;
     trade_id: uint32;
     price: uint32;
     volume: uint32;
@@ -214,10 +222,16 @@ type ConsolidatedTradeMessage = unit {
     trade_condition_2: uint8 &convert=TradeCondition2($$);
     trade_condition_3: uint8 &convert=TradeCondition3($$);
     trade_condition_4: uint8 &convert=TradeCondition4($$);
+    trade_through_exempt: uint8 &convert=TradeThroughExempt($$);
+    liquidity_flag: uint8;
+    ask_price: uint32;
+    ask_volume: uint32;
+    bid_price: uint32;
+    bid_volume: uint32;
     market_id: uint16 &convert=MarketId($$);
 };
 
-type ConsolidatedTradeCancelMessage = unit {
+type ConsolidatedTradeCancelBustMessage = unit {
     source_time: uint32 &convert=time($$);
     source_time_ns: uint32 &convert=interval_ns($$);
     symbol_index: uint32;
@@ -239,6 +253,7 @@ type ConsolidatedTradeCorrectionMessage = unit {
     trade_condition_2: uint8 &convert=TradeCondition2($$);
     trade_condition_3: uint8 &convert=TradeCondition3($$);
     trade_condition_4: uint8 &convert=TradeCondition4($$);
+    trade_through_exempt: uint8 &convert=TradeThroughExempt($$);
     market_id: uint16 &convert=MarketId($$);
 };
 
@@ -254,6 +269,10 @@ type ConsolidatedStockSummaryMessage = unit {
     market_id_of_low_price: uint16 &convert=MarketIdOfLowPrice($$);
     market_id_of_open_price: uint16 &convert=MarketIdOfOpenPrice($$);
     num_close_prices: uint8;
+    close_price: ClosePrice[self.num_close_prices];
+};
+
+type ClosePrice = unit {
     market_id_of_the_close: uint16 &convert=MarketIdOfTheClose($$);
     close: uint32;
 };
@@ -296,7 +315,7 @@ type MessageType = enum {
     BqtMessage = 142,
     ConsolidatedSingleSidedQuoteMessage = 143,
     ConsolidatedTradeMessage = 220,
-    ConsolidatedTradeCancelMessage = 221,
+    ConsolidatedTradeCancelBustMessage = 221,
     ConsolidatedTradeCorrectionMessage = 222,
     ConsolidatedStockSummaryMessage = 229,
     ConsolidatedVolumeMessage = 240,
@@ -304,14 +323,9 @@ type MessageType = enum {
 
 type MarketId = enum {
     NyseGroupBqt = 0,
-    NyseCash = 1,
-    NyseArcaCash = 3,
-    NyseArcaOptions = 4,
-    NyseBonds = 5,
-    GlobalOtc = 6,
-    NyseAmexOptions = 8,
-    NyseAmericanEquities = 9,
-    NyseNationalEquities = 10,
+    Nyse = 1,
+    NyseArca = 3,
+    NyseMkt = 9,
 };
 
 type ExchangeCode = enum {
@@ -381,9 +395,9 @@ type SecurityStatus = enum {
     ShortSaleRestrictionContinuedDay2 = 0x43,
     ShortSaleRestrictionDeactivated = 0x44,
     PreOpening = 0x50,
-    CoreSession = 0x4f,
+    Opened = 0x4f,
     Closed = 0x58,
-    Time = 0x54,
+    TTime = 0x54,
     PriceIndication = 0x49,
     PreOpeningPriceIndication = 0x47,
     Rule15Indication = 0x52,
@@ -404,9 +418,9 @@ type HaltCondition = enum {
 };
 
 type SsrTriggeringExchangeId = enum {
-    NyseAmerican = 0x41,
+    NyseMkt = 0x41,
     NasdaqOmxBx = 0x42,
-    NyseNational = 0x43,
+    Nsx = 0x43,
     Finra = 0x44,
     Ise = 0x49,
     Edga = 0x4a,
@@ -417,7 +431,6 @@ type SsrTriggeringExchangeId = enum {
     Nasdaq = 0x51,
     Cts = 0x53,
     NasdaqOmx = 0x54,
-    Iex = 0x56,
     Cbsx = 0x57,
     NasdaqOmxPsx = 0x58,
     BatsY = 0x59,
@@ -432,7 +445,7 @@ type SsrState = enum {
 
 type MarketState = enum {
     PreOpening = 0x50,
-    CoreSession = 0x4f,
+    Opened = 0x4f,
     Closed = 0x58,
 };
 
@@ -456,25 +469,18 @@ type BidQuoteCondition = enum {
     SlowOnTheBidAndAsk = 0x57,
 };
 
-type RetailPricingIndicator = enum {
-    NoRetailInterest = 0x00,
-    RetailInterestOnTheBidSide = 0x01,
-    RetailInterestOnTheAskSide = 0x02,
-    CombinationOfRetailInterestOnBidAndAskSide = 0x03,
-};
-
 type MarketIdOfBestAsk = enum {
     NyseGroupBqt = 0,
     Nyse = 1,
     NyseArca = 3,
-    NyseAmerican = 9,
+    NyseMkt = 9,
 };
 
 type MarketIdOfBestBid = enum {
     NyseGroupBqt = 0,
     Nyse = 1,
     NyseArca = 3,
-    NyseAmerican = 9,
+    NyseMkt = 9,
 };
 
 type Side = enum {
@@ -487,13 +493,6 @@ type QuoteCondition = enum {
     OpeningQuote = 0x4f,
     RegularQuote = 0x52,
     SlowOnTheBidAndAsk = 0x57,
-};
-
-type RpiIndicator = enum {
-    NoRetailInterest = 0x20,
-    InterestOnBid = 0x41,
-    InterestOnOffer = 0x42,
-    InterestOnBidAndOffer = 0x43,
 };
 
 type TradeCondition1 = enum {
@@ -528,7 +527,7 @@ type TradeCondition4 = enum {
     AutomaticExecution = 0x45,
     PriceVariationTrade = 0x48,
     OddLotTrade = 0x49,
-    Rule127NyseOnlyOrRule155NyseAmericanOnly = 0x4b,
+    Rule127NyseOnlyOrRule155NyseMktOnly = 0x4b,
     OfficialClosingPrice = 0x4d,
     PriorReferencePrice = 0x50,
     OfficialOpenPrice = 0x51,
@@ -536,32 +535,37 @@ type TradeCondition4 = enum {
     CrossTrade = 0x58,
 };
 
+type TradeThroughExempt = enum {
+    T611TradeThroughExempt = 0x58,
+    Na = 0x20,
+};
+
 type MarketIdOfHighPrice = enum {
     NyseGroupBqt = 0,
     Nyse = 1,
     NyseArca = 3,
-    NyseAmerican = 9,
+    NyseMkt = 9,
 };
 
 type MarketIdOfLowPrice = enum {
     NyseGroupBqt = 0,
     Nyse = 1,
     NyseArca = 3,
-    NyseAmerican = 9,
+    NyseMkt = 9,
 };
 
 type MarketIdOfOpenPrice = enum {
     NyseGroupBqt = 0,
     Nyse = 1,
     NyseArca = 3,
-    NyseAmerican = 9,
+    NyseMkt = 9,
 };
 
 type MarketIdOfTheClose = enum {
     NyseGroupBqt = 0,
     Nyse = 1,
     NyseArca = 3,
-    NyseAmerican = 9,
+    NyseMkt = 9,
 };
 
 type Reason = enum {

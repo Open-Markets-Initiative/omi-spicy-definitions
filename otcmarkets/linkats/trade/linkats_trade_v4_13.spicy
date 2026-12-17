@@ -1,0 +1,106 @@
+# License: MIT No Attribution
+
+module OtcmarketsLinkatsTradeLinkV413;
+
+import spicy;
+
+%byte-order = spicy::ByteOrder::Big;
+
+public type LinkatsTradeV413 = unit {
+    packet_header: PacketHeader;
+    message_block: Message[self.packet_header.message_count];
+};
+
+type PacketHeader = unit {
+    packet_size: uint16;
+    seq_num: uint32;
+    packet_flag: bitfield(8) {
+        heartbeat: 0;
+        seq_num_reset: 1;
+        reserved_4: 2..5;
+        replay: 6;
+        test: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    message_count: uint8;
+    packet_milli: uint32 &convert=interval($$ / 1000.0);
+};
+
+type Message = unit {
+    message_header: MessageHeader;
+    switch ( self.message_header.message_type ) {
+        MessageType::StartOfSpinMessage -> start_of_spin_message: StartOfSpinMessage;
+        MessageType::EndOfSpinMessage -> end_of_spin_message: EndOfSpinMessage;
+        MessageType::MarketOpenMessage -> market_open_message: MarketOpenMessage;
+        MessageType::MarketCloseMessage -> market_close_message: MarketCloseMessage;
+        MessageType::TradeMessage -> trade_message: TradeMessage;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type MessageHeader = unit {
+    message_size: uint16;
+    message_type: uint8 &convert=MessageType($$);
+};
+
+type StartOfSpinMessage = unit {
+    channel_seq_num: uint32;
+    spin_type: uint8 &convert=SpinType($$);
+    spin_start_time_milli: uint64 &convert=time($$ / 1000.0);
+    spin_last_seq_num: uint32;
+};
+
+type EndOfSpinMessage = unit {
+    channel_seq_num: uint32;
+    spin_type: uint8 &convert=SpinType($$);
+    spin_msg_ct: uint32;
+    spin_end_time_milli: uint64 &convert=time($$ / 1000.0);
+    spin_last_seq_num: uint32;
+};
+
+type MarketOpenMessage = unit {
+    channel_seq_num: uint32;
+    market_open: uint64 &convert=time($$ / 1000.0);
+    market_close: uint64 &convert=time($$ / 1000.0);
+};
+
+type MarketCloseMessage = unit {
+    channel_seq_num: uint32;
+    market_close_time_milli: uint64 &convert=time($$ / 1000.0);
+    market_msg_ct: uint32;
+};
+
+type TradeMessage = unit {
+    channel_seq_num: uint32;
+    trade_id: uint32;
+    trade_action: uint8 &convert=TradeAction($$);
+    trade_flags: uint8;
+    security_id: uint32;
+    trade_status: bitfield(8) {
+        irregular: 0;
+        reserved_7: 1..7;
+    } &byte-order=spicy::ByteOrder::Little;
+    venue: bytes &size=3;
+    deprecated_utf_85: bytes &size=5;
+    trade_price: uint64;
+    trade_size: uint32;
+    trade_time_milli: uint64 &convert=time($$ / 1000.0);
+};
+
+type MessageType = enum {
+    StartOfSpinMessage = 11,
+    EndOfSpinMessage = 12,
+    MarketOpenMessage = 13,
+    MarketCloseMessage = 14,
+    TradeMessage = 17,
+};
+
+type SpinType = enum {
+    Reference = 1,
+    MarketData = 2,
+    Opening = 3,
+};
+
+type TradeAction = enum {
+    Add = 2,
+};
+

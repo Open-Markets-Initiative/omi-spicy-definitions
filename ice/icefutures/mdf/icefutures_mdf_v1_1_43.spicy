@@ -221,15 +221,15 @@ type IndexPricesMessage = unit {
 
 type EndOfDayMarketSummaryMessage = unit {
     market_id: int32;
-    volume: int32;
+    end_of_day_volume: int32;
     block_volume: int32;
     efs_volume: int32;
     efp_volume: int32;
     opening_price: int64;
     high: int64;
     low: int64;
-    vwap: int64;
-    settlement_price_with_deal_price_precision: int64;
+    end_of_day_vwap: int64;
+    end_of_day_settlement_price_with_deal_price_precision: int64;
     open_interest: int32;
     message_date_time: int64 &convert=time($$ / 1000.0);
     settlement_price: int64;
@@ -680,22 +680,22 @@ type OptionSettlementPriceMessage = unit {
 };
 
 type OldStyleOptionsTradeAndMarketStatsMessage = unit {
-    underlying_market_id: int32;
-    trade_id: int64;
-    price: int64;
+    old_style_underlying_market_id: int32;
+    old_style_trade_id: int64;
+    old_style_price: int64;
     quantity: int32;
-    old_off_market_trade_type: bytes &size=1;
+    old_style_off_market_trade_type: uint8 &convert=OldStyleOffMarketTradeType($$);
     transact_date_time: int64 &convert=time($$ / 1000.0);
-    option_type: uint8 &convert=OptionType($$);
-    strike_price: int64;
+    old_style_option_type: uint8 &convert=OldStyleOptionType($$);
+    old_style_strike_price: int64;
     event_code: uint8 &convert=EventCode($$);
     total_volume: int32;
-    block_volume: int32;
-    efs_volume: int32;
-    efp_volume: int32;
-    high: int64;
-    low: int64;
-    vwap: int64;
+    old_style_block_volume: int32;
+    old_style_efs_volume: int32;
+    old_style_efp_volume: int32;
+    old_style_high: int64;
+    old_style_low: int64;
+    old_style_vwap: int64;
 };
 
 type MessageType = enum {
@@ -769,7 +769,7 @@ type SystemPricedLegType = enum {
 };
 
 type AggressorSide = enum {
-    None_x20 = 0x20,
+    NoAggressor = 0x20,
     Buy = 0x31,
     Sell = 0x32,
 };
@@ -799,9 +799,8 @@ type IsUp = enum {
 };
 
 type LegSide = enum {
-    None_x20 = 0x20,
-    Bid = 0x31,
-    Offer = 0x32,
+    Buy = 0x31,
+    Sell = 0x32,
 };
 
 type SecuritySubType = enum {
@@ -1182,9 +1181,8 @@ type IsFinal = enum {
 };
 
 type HedgeSide = enum {
-    None_x20 = 0x20,
-    Bid = 0x31,
-    Offer = 0x32,
+    Buy = 0x31,
+    Sell = 0x32,
 };
 
 type OptionType = enum {
@@ -1213,6 +1211,24 @@ type FlexAllowed = enum {
 type GuaranteedCrossSupported = enum {
     Yes = 0x59,
     No = 0x4e,
+};
+
+type OldStyleOffMarketTradeType = enum {
+    Regular = 0x20,
+    Block = 0x4b,
+    Efs = 0x53,
+    Efp = 0x45,
+    EfpEfs = 0x4f,
+    Eoo = 0x51,
+    Efm = 0x49,
+    GuaranteedCross = 0x35,
+    Basis = 0x34,
+    BilateralBlock = 0x56,
+};
+
+type OldStyleOptionType = enum {
+    Call = 0x31,
+    Put = 0x32,
 };
 
 type EventCode = enum {

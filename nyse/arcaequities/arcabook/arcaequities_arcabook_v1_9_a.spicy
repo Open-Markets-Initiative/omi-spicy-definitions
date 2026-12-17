@@ -27,6 +27,20 @@ type SendTime = unit {
 type Message = unit {
     message_header: MessageHeader;
     switch ( self.message_header.message_type ) {
+        MessageType::SequenceNumberResetMessage -> sequence_number_reset_message: SequenceNumberResetMessage;
+        MessageType::SourceTimeReferenceMessage -> source_time_reference_message: SourceTimeReferenceMessage;
+        MessageType::HeartbeatResponseMessage -> heartbeat_response_message: HeartbeatResponseMessage;
+        MessageType::RetransmissionRequestMessage -> retransmission_request_message: RetransmissionRequestMessage;
+        MessageType::RefreshRequestMessage -> refresh_request_message: RefreshRequestMessage;
+        MessageType::RequestResponseMessage -> request_response_message: RequestResponseMessage;
+        MessageType::SymbolIndexMappingRequestMessage -> symbol_index_mapping_request_message: SymbolIndexMappingRequestMessage;
+        MessageType::SymbolIndexMappingMessage -> symbol_index_mapping_message: SymbolIndexMappingMessage;
+        MessageType::VendorMappingMessage -> vendor_mapping_message: VendorMappingMessage;
+        MessageType::MessageUnavailableMessage -> message_unavailable_message: MessageUnavailableMessage;
+        MessageType::SymbolClearMessage -> symbol_clear_message: SymbolClearMessage;
+        MessageType::TradingSessionChangeMessage -> trading_session_change_message: TradingSessionChangeMessage;
+        MessageType::SecurityStatusMessage -> security_status_message: SecurityStatusMessage;
+        MessageType::RefreshHeaderMessage -> refresh_header_message: RefreshHeaderMessage;
         MessageType::AddOrderMessage -> add_order_message: AddOrderMessage;
         MessageType::AttributedAddOrderMessage -> attributed_add_order_message: AttributedAddOrderMessage;
         MessageType::ModifyOrderMessage -> modify_order_message: ModifyOrderMessage;
@@ -42,6 +56,126 @@ type Message = unit {
 type MessageHeader = unit {
     message_size: uint16;
     message_type: uint16 &convert=MessageType($$);
+};
+
+type SequenceNumberResetMessage = unit {
+    source_time: uint32 &convert=time($$);
+    source_time_ns: uint32 &convert=interval_ns($$);
+    product_id: uint8;
+    channel_id: uint8;
+};
+
+type SourceTimeReferenceMessage = unit {
+    symbol_index: uint32;
+    symbol_seq_num: uint32;
+    source_time: uint32 &convert=time($$);
+};
+
+type HeartbeatResponseMessage = unit {
+    source_id: bytes &size=10;
+};
+
+type RetransmissionRequestMessage = unit {
+    begin_seq_num: uint32;
+    end_seq_num: uint32;
+    source_id: bytes &size=10;
+    product_id: uint8;
+    channel_id: uint8;
+};
+
+type RefreshRequestMessage = unit {
+    symbol_index: uint32;
+    source_id: bytes &size=10;
+    product_id: uint8;
+    channel_id: uint8;
+};
+
+type RequestResponseMessage = unit {
+    request_seq_num: uint32;
+    begin_seq_num: uint32;
+    end_seq_num: uint32;
+    source_id: bytes &size=10;
+    product_id: uint8;
+    channel_id: uint8;
+    status: uint8 &convert=Status($$);
+};
+
+type SymbolIndexMappingRequestMessage = unit {
+    symbol_index: uint32;
+    source_id: bytes &size=10;
+    product_id: uint8;
+    channel_id: uint8;
+    retransmit_method: uint8 &convert=RetransmitMethod($$);
+};
+
+type SymbolIndexMappingMessage = unit {
+    symbol_index: uint32;
+    symbol: bytes &size=11;
+    : skip bytes &size=1;   # padding
+    market_id: uint16 &convert=MarketId($$);
+    system_id: uint8;
+    exchange_code: uint8 &convert=ExchangeCode($$);
+    price_scale_code: uint8;
+    security_type: uint8 &convert=SecurityType($$);
+    uot: uint16;
+    prev_close_price: uint32;
+    prev_close_volume: uint32;
+    price_resolution: uint8 &convert=PriceResolution($$);
+    round_lot: uint8 &convert=RoundLot($$);
+};
+
+type VendorMappingMessage = unit {
+    symbol_index: uint32;
+    vendor_id: uint64;
+    vendor_id_2: bytes &size=20;
+    vendor: uint8 &convert=Vendor($$);
+};
+
+type MessageUnavailableMessage = unit {
+    begin_seq_num: uint32;
+    end_seq_num: uint32;
+    product_id: uint8;
+    channel_id: uint8;
+};
+
+type SymbolClearMessage = unit {
+    source_time: uint32 &convert=time($$);
+    source_time_ns: uint32 &convert=interval_ns($$);
+    symbol_index: uint32;
+    next_source_seq_num: uint32;
+};
+
+type TradingSessionChangeMessage = unit {
+    source_time: uint32 &convert=time($$);
+    source_time_ns: uint32 &convert=interval_ns($$);
+    symbol_index: uint32;
+    symbol_seq_num: uint32;
+    trading_session: bitfield(8) {
+        ok_for_morning_hours: 0;
+        ok_for_national_hours_core: 1;
+        ok_for_late_hours: 2;
+        reserved: 3..7;
+    } &byte-order=spicy::ByteOrder::Little;
+};
+
+type SecurityStatusMessage = unit {
+    source_time: uint32 &convert=time($$);
+    source_time_ns: uint32 &convert=interval_ns($$);
+    symbol_index: uint32;
+    symbol_seq_num: uint32;
+    security_status: uint8 &convert=SecurityStatus($$);
+    halt_condition: uint8 &convert=HaltCondition($$);
+};
+
+type RefreshHeaderMessage = unit {
+    current_refresh_pkt: uint16;
+    total_refresh_pkts: uint16;
+    full_refresh_header: FullRefreshHeader;
+};
+
+type FullRefreshHeader = unit {
+    last_seq_num: uint32;
+    last_symbol_seq_num: uint32;
 };
 
 type AddOrderMessage = unit {
@@ -137,8 +271,8 @@ type ImbalanceMessage = unit {
     symbol_seq_num: uint32;
     reference_price: uint32;
     paired_qty: uint32;
-    total_imbalance_qty: uint32;
-    market_imbalance_qty: uint32;
+    total_imbalance_qty: int32;
+    market_imbalance_qty: int32;
     auction_time: uint16;
     auction_type: uint8 &convert=AuctionType($$);
     imbalance_side: uint8 &convert=ImbalanceSide($$);
@@ -162,6 +296,20 @@ type DeliveryFlag = enum {
 };
 
 type MessageType = enum {
+    SequenceNumberResetMessage = 1,
+    SourceTimeReferenceMessage = 2,
+    HeartbeatResponseMessage = 12,
+    RetransmissionRequestMessage = 10,
+    RefreshRequestMessage = 15,
+    RequestResponseMessage = 11,
+    SymbolIndexMappingRequestMessage = 13,
+    SymbolIndexMappingMessage = 3,
+    VendorMappingMessage = 4,
+    MessageUnavailableMessage = 31,
+    SymbolClearMessage = 32,
+    TradingSessionChangeMessage = 33,
+    SecurityStatusMessage = 34,
+    RefreshHeaderMessage = 35,
     AddOrderMessage = 100,
     AttributedAddOrderMessage = 107,
     ModifyOrderMessage = 101,
@@ -170,6 +318,108 @@ type MessageType = enum {
     AddOrderRefreshMessage = 106,
     AttributedAddOrderRefreshMessage = 108,
     ImbalanceMessage = 105,
+};
+
+type Status = enum {
+    MessageWasAccepted = 0x30,
+    RejectedDueToAnInvalidSourceId = 0x31,
+    RejectedDueToInvalidSequenceRange = 0x32,
+    RejectedDueToMaximumSequenceRangeSeeThresholdLimits = 0x33,
+    RejectedDueToMaximumRequestInADay = 0x34,
+    RejectedDueToMaximumNumberOfRefreshRequestsInADay = 0x35,
+    RejectedRequestMessageSeqNumTtlTimeToLiveIsTooOldUseRefreshToRecoverCurrentStateIfNecessary = 0x36,
+    RejectedDueToAnInvalidChannelId = 0x37,
+    RejectedDueToAnInvalidProductId = 0x38,
+    RejectedDueTo1InvalidMsgTypeOr2MismatchBetweenMsgTypeAndMsgSize = 0x39,
+};
+
+type RetransmitMethod = enum {
+    RetransmitViaUdp = 0,
+};
+
+type MarketId = enum {
+    NyseCash = 1,
+    EuropeCash = 2,
+    NyseArcaCash = 3,
+    NyseArcaOptions = 4,
+    NyseArcaBonds = 5,
+    ArcaEdge = 6,
+    Liffe = 7,
+    NyseAmexOptions = 8,
+    NyseMktCash = 9,
+};
+
+type ExchangeCode = enum {
+    Nyse = 0x4e,
+    NyseArca = 0x50,
+    Nasdaq = 0x51,
+    NyseMkt = 0x41,
+    Bats = 0x5a,
+};
+
+type SecurityType = enum {
+    Adr = 0x41,
+    CommonStock = 0x43,
+    Debentures = 0x44,
+    Etf = 0x45,
+    Foreign = 0x46,
+    AmericanDepositaryShares = 0x48,
+    UnitsI = 0x49,
+    IndexLinkedNotes = 0x4c,
+    MiscliquidTrust = 0x4d,
+    OrdinaryShares = 0x4f,
+    PreferredStock = 0x50,
+    Rights = 0x52,
+    SharesOfBeneficiaryInterest = 0x53,
+    Test = 0x54,
+    UnitsU = 0x55,
+    Warrant = 0x57,
+};
+
+type PriceResolution = enum {
+    AllPenny = 0,
+    PennyNickel = 1,
+    NickelDime = 5,
+};
+
+type RoundLot = enum {
+    Yes = 0x59,
+    No = 0x4e,
+};
+
+type Vendor = enum {
+    Comstock = 0,
+    Bloomberg = 1,
+};
+
+type SecurityStatus = enum {
+    OpeningDelay = 0x33,
+    TradingHalt = 0x34,
+    Resume = 0x35,
+    NoOpennoResume = 0x36,
+    ShortSaleRestrictionActivatedDay1 = 0x41,
+    ShortSaleRestrictionContinuedDay2 = 0x43,
+    ShortSaleRestrictionDeactivated = 0x44,
+    NoShortSaleInEffect = 0x7e,
+    ShortSaleRestrictionInEffect = 0x45,
+};
+
+type HaltCondition = enum {
+    NotApplicable = 0x20,
+    SecurityNotDelayedhalted = 0x7e,
+    AsOfUpdate = 0x41,
+    NewsDissemination = 0x44,
+    OrderImbalance = 0x49,
+    NewsPending = 0x50,
+    DueToRelatedSecurityNewsDissemination = 0x4a,
+    DueToRelatedSecurityNewsPending = 0x4b,
+    VolatilityTradingPause = 0x4d,
+    DueToRelatedSecurity = 0x51,
+    RelatedSecurityNotUsed = 0x53,
+    InViewOfCommon = 0x56,
+    EquipmentChangeover = 0x58,
+    SubPennyTrading = 0x59,
+    NoOpenNoResume = 0x5a,
 };
 
 type Side = enum {

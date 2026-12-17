@@ -310,7 +310,92 @@ type SimpleBulkLiquidityMessage = unit {
 };
 
 type LiquidityUnits = unit {
-    liquidity_unit: bytes &size=40;
+    liquidity_unit_type: uint8 &convert=LiquidityUnitType($$);
+    switch ( self.liquidity_unit_type ) {
+        LiquidityUnitType::AutoReplaceOrder -> auto_replace_order: AutoReplaceOrder;
+        LiquidityUnitType::StandardBinaryOrderNew -> standard_binary_order_new: StandardBinaryOrderNew;
+        LiquidityUnitType::StandardBinaryOrderCancelReplace -> standard_binary_order_cancel_replace: StandardBinaryOrderCancelReplace;
+        LiquidityUnitType::StandardBinaryOrderCancel -> standard_binary_order_cancel: StandardBinaryOrderCancel;
+        * -> unknown: bytes &eod;
+    };
+};
+
+type AutoReplaceOrder = unit {
+    client_order_id: uint32;
+    mpid: bytes &size=4;
+    product_id: uint32;
+    time_in_force_tif: uint8 &convert=TimeInForceTif($$);
+    order_instruction: uint8 &convert=OrderInstruction($$);
+    mvp: int8;
+    price: uint32;
+    size: uint32;
+    side: uint8 &convert=Side($$);
+    slap_codes: bitfield(8) {
+        slap_code_1: 0;
+        slap_code_2: 1;
+        slap_code_3: 2;
+        slap_code_4: 3;
+        slap_code_5: 4;
+        slap_code_6: 5;
+        slap_code_7: 6;
+        slap_code_8: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=14;   # padding
+};
+
+type StandardBinaryOrderNew = unit {
+    client_order_id: uint32;
+    mpid: bytes &size=4;
+    product_id: uint32;
+    time_in_force_tif: uint8 &convert=TimeInForceTif($$);
+    order_instruction: uint8 &convert=OrderInstruction($$);
+    mvp: int8;
+    price: uint32;
+    size: uint32;
+    side: uint8 &convert=Side($$);
+    slap_codes: bitfield(8) {
+        slap_code_1: 0;
+        slap_code_2: 1;
+        slap_code_3: 2;
+        slap_code_4: 3;
+        slap_code_5: 4;
+        slap_code_6: 5;
+        slap_code_7: 6;
+        slap_code_8: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=14;   # padding
+};
+
+type StandardBinaryOrderCancelReplace = unit {
+    client_order_id: uint32;
+    mpid: bytes &size=4;
+    product_id: uint32;
+    target_client_order_id: uint32;
+    time_in_force_tif: uint8 &convert=TimeInForceTif($$);
+    order_instruction: uint8 &convert=OrderInstruction($$);
+    mvp: int8;
+    price: uint32;
+    size: uint32;
+    side: uint8 &convert=Side($$);
+    slap_codes: bitfield(8) {
+        slap_code_1: 0;
+        slap_code_2: 1;
+        slap_code_3: 2;
+        slap_code_4: 3;
+        slap_code_5: 4;
+        slap_code_6: 5;
+        slap_code_7: 6;
+        slap_code_8: 7;
+    } &byte-order=spicy::ByteOrder::Little;
+    : skip bytes &size=10;   # padding
+};
+
+type StandardBinaryOrderCancel = unit {
+    client_order_id: uint32;
+    mpid: bytes &size=4;
+    product_id: uint32;
+    target_client_order_id: uint32;
+    : skip bytes &size=23;   # padding
 };
 
 type SimpleBulkLiquidityMessageResponse = unit {
@@ -715,6 +800,23 @@ type AssignmentSettingsStatus = enum {
     AssignmentCannotBeForPutOptions = 0x50,
     UndefinedError = 0x5a,
     DowngradedFromOlderVersion = 0x2a,
+};
+
+type LiquidityUnitType = enum {
+    AutoReplaceOrder = 0x41,
+    StandardBinaryOrderNew = 0x4f,
+    StandardBinaryOrderCancelReplace = 0x52,
+    StandardBinaryOrderCancel = 0x43,
+};
+
+type TimeInForceTif = enum {
+    Day = 0x44,
+    Ioc = 0x49,
+};
+
+type OrderInstruction = enum {
+    Regular = 0x52,
+    Iso = 0x53,
 };
 
 type BulkOrderStatus = enum {

@@ -9,7 +9,7 @@ import spicy;
 public type MemxoptionsMemoV16B = unit {
     common_header: CommonHeader;
     switch ( self.common_header.message_type ) {
-        MessageType::LoginRequest -> login_request_message: LoginRequestMessage;
+        MessageType::LoginRequest -> login_request_message: LoginRequestMessage(self.common_header.message_length);
         MessageType::ReplayRequest -> replay_request_message: ReplayRequestMessage;
         MessageType::ReplayAllRequest -> replay_all_request_message: ReplayAllRequestMessage;
         MessageType::StreamRequest -> stream_request_message: StreamRequestMessage;
@@ -23,9 +23,9 @@ type CommonHeader = unit {
     message_length: uint16;
 };
 
-type LoginRequestMessage = unit {
+type LoginRequestMessage = unit(message_length: uint16) {
     token_type: bytes &size=1;
-    token: bytes &size=1;
+    token: bytes &size=message_length - 1;
 };
 
 type ReplayRequestMessage = unit {
